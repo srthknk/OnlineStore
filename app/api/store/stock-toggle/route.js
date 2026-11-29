@@ -27,6 +27,12 @@ export async function POST(request){
         if(!product){
             return NextResponse.json({ error: 'no product found' }, { status: 404 })
         }
+        if (!product.inStock && product.totalUnits === 0) {
+            return NextResponse.json(
+                { error: "Restock at least one product option before enabling availability" },
+                { status: 409 }
+            )
+        }
 
         await prisma.product.update({
             where: { id: productId },

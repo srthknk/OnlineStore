@@ -2,6 +2,7 @@
 import { useState } from "react"
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faExclamationCircle } from '@fortawesome/free-solid-svg-icons'
+import { formatVariantLabel } from "@/lib/apparel"
 
 export default function QuantitySelector({ product, onVariantSelect, selectedVariant }) {
     const [selectedId, setSelectedVariant] = useState(selectedVariant || '')
@@ -20,7 +21,7 @@ export default function QuantitySelector({ product, onVariantSelect, selectedVar
     return (
         <div className="my-6 p-4 border border-emerald-200 rounded-lg bg-emerald-50">
             <div className="flex items-center justify-between mb-4">
-                <h3 className="font-semibold text-slate-800">Select Quantity/Size</h3>
+                <h3 className="font-semibold text-slate-800">Select Size and Color</h3>
                 {outOfStock && (
                     <div className="flex items-center gap-1 px-3 py-1 bg-red-100 rounded-full">
                         <FontAwesomeIcon icon={faExclamationCircle} className="text-red-600 text-sm" />
@@ -56,7 +57,7 @@ export default function QuantitySelector({ product, onVariantSelect, selectedVar
                                 <span className={`font-medium ${
                                     isSelected ? 'text-emerald-700' : isAvailable ? 'text-slate-700' : 'text-slate-400'
                                 }`}>
-                                    {variantOption.quantity}{variantOption.quantityUnit === 'PIECE' ? ' Piece(s)' : variantOption.quantityUnit === 'KG' ? 'kg' : variantOption.quantityUnit === 'GRAM' ? 'g' : variantOption.quantityUnit === 'LITER' ? 'L' : variantOption.quantityUnit === 'MILLILITER' ? 'ml' : variantOption.quantityUnit}
+                                    {formatVariantLabel(variantOption) || 'One Size'}
                                 </span>
                                 <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${
                                     !isAvailable
@@ -74,7 +75,7 @@ export default function QuantitySelector({ product, onVariantSelect, selectedVar
             )}
 
             {!outOfStock && !selectedId && (
-                <p className="text-xs text-red-600 mt-3 font-medium">⚠️ Please select a quantity/size to add to cart</p>
+                <p className="text-xs text-red-600 mt-3 font-medium">Please select a size or color to add to cart</p>
             )}
         </div>
     )

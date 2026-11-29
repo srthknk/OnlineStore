@@ -5,7 +5,7 @@ import React, { useState, useEffect, useRef } from 'react'
 import { motion } from 'framer-motion'
 import gsap from 'gsap'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faStar, faExclamationCircle, faEye, faHeart, faLeaf } from '@fortawesome/free-solid-svg-icons'
+import { faStar, faExclamationCircle, faEye, faHeart } from '@fortawesome/free-solid-svg-icons'
 
 const ProductCard = ({ product, hideStockAndTags = false }) => {
 
@@ -65,7 +65,7 @@ const ProductCard = ({ product, hideStockAndTags = false }) => {
                 onMouseLeave={() => setIsHovered(false)}
                 className="flex flex-col h-full"
             >
-                <div className={`relative bg-gradient-to-br from-emerald-50 to-green-50 h-32 sm:h-48 md:h-56 lg:h-64 w-full rounded-xl flex items-center justify-center overflow-hidden shadow-md transition-all duration-300 ${
+                <div className={`relative bg-gradient-to-br from-slate-50 to-stone-100 h-32 sm:h-48 md:h-56 lg:h-64 w-full rounded-xl flex items-center justify-center overflow-hidden shadow-md transition-all duration-300 ${
                     isHovered ? 'shadow-2xl' : 'shadow-md'
                 } ${outOfStock ? 'opacity-60' : ''}`}>
                     {/* Premium Hover Overlay */}
@@ -113,13 +113,12 @@ const ProductCard = ({ product, hideStockAndTags = false }) => {
                         viewport={{ once: true }}
                         transition={{ duration: 0.3, delay: 0.1 }}
                     >
-                        {!hideStockAndTags && product.isOrganic && (
+                        {!hideStockAndTags && product.brand && (
                             <motion.div
                                 whileHover={{ scale: 1.05 }}
-                                className='flex items-center gap-1 bg-white/95 backdrop-blur-sm px-2.5 py-1.5 rounded-full shadow-md border border-green-100'
+                                className='bg-white/95 backdrop-blur-sm px-2.5 py-1.5 rounded-full shadow-md border border-slate-200'
                             >
-                                <FontAwesomeIcon icon={faLeaf} className='text-green-600 text-xs' />
-                                <span className='text-xs font-semibold text-green-700'>Organic</span>
+                                <span className='text-xs font-semibold text-slate-800'>{product.brand}</span>
                             </motion.div>
                         )}
                         {discount > 0 && !outOfStock && (
@@ -198,8 +197,8 @@ const ProductCard = ({ product, hideStockAndTags = false }) => {
                     className='flex flex-col gap-2 text-xs sm:text-sm text-slate-800 pt-3.5 w-full'
                 >
                     <motion.p
-                        whileHover={{ color: '#059669' }}
-                        className='line-clamp-2 font-light group-hover:text-emerald-600 transition-colors duration-300'
+                        whileHover={{ color: '#43302b' }}
+                        className='line-clamp-2 font-light group-hover:text-amber-900 transition-colors duration-300'
                     >
                         {product.name}
                     </motion.p>
@@ -226,9 +225,7 @@ const ProductCard = ({ product, hideStockAndTags = false }) => {
                     
                     {/* Price with Premium Style */}
                     <div className='flex items-center gap-2 pt-1'>
-                        <motion.p
-                            className='font-semibold text-emerald-600 text-sm'
-                        >
+                        <motion.p className='font-semibold text-slate-900 text-sm'>
                             {currency}{product.price}
                         </motion.p>
                         {product.mrp > product.price && (
@@ -240,20 +237,13 @@ const ProductCard = ({ product, hideStockAndTags = false }) => {
                         )}
                     </div>
                     
-                    {/* Variant Info */}
-                    {product.productVariants && product.productVariants.length > 0 && (
-                        <p className='text-xs text-emerald-600 font-light'>Multiple variants</p>
+                    {product.category && (
+                        <p className='text-xs text-slate-500 font-light'>{product.category}</p>
                     )}
-                    
-                    {/* Vegan Badge */}
-                    {!hideStockAndTags && product.isVegan && (
-                        <motion.div
-                            whileHover={{ scale: 1.05 }}
-                            className='inline-flex items-center gap-1.5 w-fit px-2.5 py-1 bg-lime-50 rounded-full border border-lime-200'
-                        >
-                            <FontAwesomeIcon icon={faLeaf} className='text-xs text-lime-700' />
-                            <span className='text-xs font-semibold text-lime-700'>Vegan</span>
-                        </motion.div>
+                    {product.productVariants?.length > 0 && (
+                        <p className='text-xs text-slate-600 font-light'>
+                            {Array.from(new Set(product.productVariants.map((variant) => variant.size).filter(Boolean))).slice(0, 5).join(', ') || 'Multiple options'}
+                        </p>
                     )}
                 </motion.div>
             </motion.div>

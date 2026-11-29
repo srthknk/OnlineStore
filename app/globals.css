@@ -225,7 +225,7 @@
     display: none;
 }
 
-/* Premium Grocery Styling */
+/* Apparel storefront styling */
 @layer components {
     /* Premium Buttons */
     .btn-primary {
@@ -253,10 +253,6 @@
     /* Premium Badge */
     .badge-premium {
         @apply inline-flex items-center gap-1.5 px-3 py-1.5 bg-gradient-to-r from-emerald-100 to-green-100 text-emerald-700 border border-emerald-200 rounded-full text-xs font-semibold shadow-sm;
-    }
-
-    .badge-organic {
-        @apply inline-flex items-center gap-1 px-2.5 py-1 bg-green-100 text-green-700 border border-green-300 rounded-full text-xs font-bold;
     }
 
     /* Smooth transitions for page elements */

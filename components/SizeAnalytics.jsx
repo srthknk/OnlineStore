@@ -6,13 +6,13 @@ import { useMemo } from "react"
 export default function SizeAnalytics({ orders }) {
     const sizeStats = useMemo(() => {
         const stats = {}
-        const CLOTHING_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXXL']
 
         orders.forEach(order => {
             if (!order.isCancelled) {
                 order.orderItems?.forEach(item => {
-                    if (item.selectedSize) {
-                        stats[item.selectedSize] = (stats[item.selectedSize] || 0) + item.quantity
+                    const size = item.variantAttributes?.size
+                    if (size) {
+                        stats[size] = (stats[size] || 0) + item.quantity
                     }
                 })
             }

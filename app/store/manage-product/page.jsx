@@ -6,7 +6,8 @@ import Loading from "@/components/Loading"
 import { useAuth, useUser } from "@clerk/nextjs"
 import axios from "axios"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faTrash, faPencil, faLeaf, faPlus, faLink, faImage, faTag } from "@fortawesome/free-solid-svg-icons"
+import { faTrash, faPencil, faPlus, faLink, faImage, faTag } from "@fortawesome/free-solid-svg-icons"
+import { APPAREL_CATEGORIES, APPAREL_GENDERS, formatVariantLabel } from "@/lib/apparel"
 
 export default function StoreManageProducts() {
 
@@ -26,8 +27,7 @@ export default function StoreManageProducts() {
     const [isEditingStock, setIsEditingStock] = useState(false)
     const [stockData, setStockData] = useState({})
     const [editingVariants, setEditingVariants] = useState([])
-    const [newVariant, setNewVariant] = useState({ quantity: '', quantityUnit: 'PIECE', totalUnits: '' })
-    const categories = ['Fresh Produce', 'Dairy & Eggs', 'Meat & Fish', 'Pantry Staples', 'Frozen Foods', 'Beverages', 'Organic', 'Bakery', 'Snacks', 'Spices', 'Others']
+    const [newVariant, setNewVariant] = useState({ sku: '', size: '', color: '', material: '', fit: '', style: '', price: '', mrp: '', totalUnits: '' })
 
     const fetchProducts = async () => {
         try {
@@ -53,14 +53,16 @@ export default function StoreManageProducts() {
     }
 
     const deleteProduct = async (productId, productName) => {
-        if(!confirm(`Are you sure you want to delete "${productName}"? This action cannot be undone.`)) return
+        if(!confirm(`Archive "${productName}"? It will be hidden from shoppers, while existing order records remain intact.`)) return
 
         try {
             const token = await getToken()
             await axios.delete(`/api/store/product?productId=${productId}`, {headers: { Authorization: `Bearer ${token}` } })
             
-            setProducts(prevProducts => prevProducts.filter(product => product.id !== productId))
-            toast.success('Product deleted successfully!')
+            setProducts(prevProducts => prevProducts.map(product =>
+                product.id === productId ? { ...product, isArchived: true, inStock: false } : product
+            ))
+            toast.success('Product archived successfully!')
         } catch (error) {
             toast.error(error?.response?.data?.error || error.message)
         }
@@ -74,16 +76,19 @@ export default function StoreManageProducts() {
             mrp: product.mrp,
             price: product.price,
             category: product.category,
-            manufacturingDate: product.manufacturingDate ? new Date(product.manufacturingDate).toISOString().split('T')[0] : '',
-            expiryDate: product.expiryDate ? new Date(product.expiryDate).toISOString().split('T')[0] : '',
-            isVegan: product.isVegan || false,
-            isOrganic: product.isOrganic || false,
-            manufacturer: product.manufacturer || ''
+            brand: product.brand || '',
+            gender: product.gender || '',
+            fabric: product.fabric || '',
+            material: product.material || '',
+            fit: product.fit || '',
+            occasion: product.occasion || '',
+            careInstructions: product.careInstructions || '',
+            countryOfOrigin: product.countryOfOrigin || 'India'
         })
         setEditImages({})
         setEditImageUrls({})
         setEditingVariants(product.productVariants || [])
-        setNewVariant({ quantity: '', quantityUnit: 'PIECE', totalUnits: '' })
+        setNewVariant({ sku: '', size: '', color: '', material: '', fit: '', style: '', price: '', mrp: '', totalUnits: '' })
         setIsEditingStock(false)
         // Initialize stock data
         if(product.productVariants && product.productVariants.length > 0) {
@@ -104,7 +109,7 @@ export default function StoreManageProducts() {
         setEditImages({})
         setEditImageUrls({})
         setEditingVariants([])
-        setNewVariant({ quantity: '', quantityUnit: 'PIECE', totalUnits: '' })
+        setNewVariant({ sku: '', size: '', color: '', material: '', fit: '', style: '', price: '', mrp: '', totalUnits: '' })
         setIsEditingStock(false)
         setStockData({})
         setIsEditModalOpen(false)
@@ -160,15 +165,6 @@ export default function StoreManageProducts() {
             return toast.error('Please fill all required fields')
         }
 
-        // Date validation
-        if(editFormData.manufacturingDate && editFormData.expiryDate) {
-            const mfgDate = new Date(editFormData.manufacturingDate)
-            const expDate = new Date(editFormData.expiryDate)
-            if(expDate <= mfgDate) {
-                return toast.error('Expiry date must be after manufacturing date')
-            }
-        }
-
         try {
             setEditLoading(true)
             const token = await getToken()
@@ -180,11 +176,9 @@ export default function StoreManageProducts() {
             formData.append('mrp', editFormData.mrp)
             formData.append('price', editFormData.price)
             formData.append('category', editFormData.category)
-            formData.append('manufacturingDate', editFormData.manufacturingDate || '')
-            formData.append('expiryDate', editFormData.expiryDate || '')
-            formData.append('isVegan', editFormData.isVegan)
-            formData.append('isOrganic', editFormData.isOrganic)
-            formData.append('manufacturer', editFormData.manufacturer)
+            for (const field of ['brand', 'gender', 'fabric', 'material', 'fit', 'occasion', 'careInstructions', 'countryOfOrigin']) {
+                formData.append(field, editFormData[field] || '')
+            }
             formData.append('variants', JSON.stringify(editingVariants))
 
             // Add file images
@@ -198,12 +192,12 @@ export default function StoreManageProducts() {
                 formData.append('imageUrls', JSON.stringify(urlImageArray))
             }
 
-            await axios.put('/api/store/product', formData, { headers: { Authorization: `Bearer ${token}` } })
+            const { data } = await axios.put('/api/store/product', formData, { headers: { Authorization: `Bearer ${token}` } })
             
             // Update the product in the list
             setProducts(prevProducts => prevProducts.map(product =>
                 product.id === editingProduct.id
-                    ? { ...product, ...editFormData }
+                    ? { ...product, ...data.updatedProduct }
                     : product
             ))
             
@@ -244,26 +238,14 @@ export default function StoreManageProducts() {
                             {/* Stock Status Badge */}
                             <div className="absolute top-2 md:top-2 right-2 md:right-2">
                                 <span className={`px-3 md:px-2.5 py-1.5 md:py-1 text-xs md:text-xs font-semibold rounded-full ${product.inStock ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-                                    {product.inStock ? 'In Stock' : 'Out of Stock'}
+                                    {product.isArchived ? 'Archived' : product.inStock ? 'In Stock' : 'Out of Stock'}
                                 </span>
                             </div>
                             
-                            {/* Badges (Organic/Vegan) */}
-                            {(product.isOrganic || product.isVegan) && (
-                                <div className="absolute top-2 left-2 flex gap-1">
-                                    {product.isOrganic && (
-                                        <span className="bg-green-50 text-green-700 px-2 py-1 text-xs font-medium rounded flex items-center gap-1 border border-green-200">
-                                            <FontAwesomeIcon icon={faLeaf} className="text-green-600 text-xs" />
-                                            Organic
-                                        </span>
-                                    )}
-                                    {product.isVegan && (
-                                        <span className="bg-lime-50 text-lime-700 px-2 py-1 text-xs font-medium rounded flex items-center gap-1 border border-lime-200">
-                                            <FontAwesomeIcon icon={faLeaf} className="text-lime-600 text-xs" />
-                                            Vegan
-                                        </span>
-                                    )}
-                                </div>
+                            {product.brand && (
+                                <span className="absolute top-2 left-2 bg-white/90 text-slate-800 px-2 py-1 text-xs font-semibold rounded">
+                                    {product.brand}
+                                </span>
                             )}
                         </div>
 
@@ -298,14 +280,13 @@ export default function StoreManageProducts() {
                                     </p>
                                     <div className="space-y-2 md:space-y-2">
                                         {product.productVariants.slice(0, 3).map((variant) => {
-                                            const stockPercentage = (variant.availableUnits / variant.totalUnits) * 100;
-                                            const stockStatus = variant.availableUnits === 0 ? 'Out' : variant.availableUnits <= 5 ? 'Low' : 'OK';
+                                            const stockPercentage = variant.totalUnits > 0 ? (variant.availableUnits / variant.totalUnits) * 100 : 0;
                                             const stockColor = variant.availableUnits === 0 ? 'bg-red-500' : variant.availableUnits <= 5 ? 'bg-amber-500' : 'bg-green-500';
                                             
                                             return (
                                                 <div key={variant.id} className="flex items-center gap-2">
                                                     <span className="text-xs md:text-xs bg-blue-50 text-blue-700 px-2.5 md:px-2 py-1.5 md:py-1 rounded border border-blue-200 flex-shrink-0">
-                                                        {variant.quantity}{variant.quantityUnit === 'PIECE' ? 'x' : variant.quantityUnit === 'KG' ? 'kg' : variant.quantityUnit === 'GRAM' ? 'g' : variant.quantityUnit === 'LITER' ? 'L' : variant.quantityUnit === 'MILLILITER' ? 'ml' : variant.quantityUnit}
+                                                        {formatVariantLabel(variant) || 'One Size'}
                                                     </span>
                                                     <div className="flex-1 flex items-center gap-1.5">
                                                         <div className="flex-1 bg-slate-200 rounded-full h-2 md:h-1.5 overflow-hidden">
@@ -444,7 +425,7 @@ export default function StoreManageProducts() {
                                         required
                                     >
                                         <option value="">Select a category</option>
-                                        {categories.map((category) => (
+                                        {APPAREL_CATEGORIES.map((category) => (
                                             <option key={category} value={category}>{category}</option>
                                         ))}
                                     </select>
@@ -520,168 +501,110 @@ export default function StoreManageProducts() {
                                 </div>
                             </div>
 
-                            {/* SECTION 3: Dates & Manufacturer */}
-                            <div className="space-y-4 pb-4 border-b border-slate-200">
-                                <h3 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
-                                    <span className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center text-green-600 font-bold text-sm">3</span>
-                                    Dates & Manufacturer
-                                </h3>
-
-                                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-4">
-                                    <div>
-                                        <label className="block text-sm md:text-sm font-medium text-slate-700 mb-2 md:mb-1">Manufacturing Date</label>
-                                        <input
-                                            type="date"
-                                            value={editFormData.manufacturingDate}
-                                            onChange={(e) => setEditFormData({ ...editFormData, manufacturingDate: e.target.value })}
-                                            className="w-full p-3 md:p-2.5 px-4 md:px-4 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-base md:text-sm"
-                                        />
-                                    </div>
-                                    <div>
-                                        <label className="block text-sm md:text-sm font-medium text-slate-700 mb-2 md:mb-1">Expiry Date</label>
-                                        <input
-                                            type="date"
-                                            value={editFormData.expiryDate}
-                                            onChange={(e) => setEditFormData({ ...editFormData, expiryDate: e.target.value })}
-                                            className="w-full p-3 md:p-2.5 px-4 md:px-4 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-base md:text-sm"
-                                        />
-                                    </div>
-                                </div>
-
-                                <div>
-                                    <label className="block text-sm font-medium text-slate-700 mb-1">Manufacturer Name</label>
-                                    <input
-                                        type="text"
-                                        value={editFormData.manufacturer}
-                                        onChange={(e) => setEditFormData({ ...editFormData, manufacturer: e.target.value })}
-                                        placeholder="e.g., ABC Foods Ltd."
-                                        className="w-full p-3 md:p-2.5 px-4 md:px-4 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 text-base md:text-sm"
-                                    />
-                                </div>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 pb-4 border-b border-slate-200">
+                                {[
+                                    ["brand", "Brand"],
+                                    ["gender", "For"],
+                                    ["fabric", "Fabric"],
+                                    ["material", "Material"],
+                                    ["fit", "Fit"],
+                                    ["occasion", "Occasion"],
+                                    ["countryOfOrigin", "Country of Origin"]
+                                ].map(([field, label]) => (
+                                    <label key={field} className="block">
+                                        <span className="block text-sm font-medium text-slate-700 mb-1">{label}</span>
+                                        {field === "gender" ? (
+                                            <select name={field} value={editFormData[field]} onChange={handleEditFormChange}
+                                                className="w-full p-2.5 border border-slate-200 rounded-lg">
+                                                <option value="">Select audience</option>
+                                                {APPAREL_GENDERS.map((gender) => <option key={gender} value={gender}>{gender}</option>)}
+                                            </select>
+                                        ) : (
+                                            <input name={field} value={editFormData[field] || ""} onChange={handleEditFormChange}
+                                                className="w-full p-2.5 border border-slate-200 rounded-lg" />
+                                        )}
+                                    </label>
+                                ))}
+                                <label className="block md:col-span-2">
+                                    <span className="block text-sm font-medium text-slate-700 mb-1">Care Instructions</span>
+                                    <textarea name="careInstructions" value={editFormData.careInstructions || ""}
+                                        onChange={handleEditFormChange} rows={2}
+                                        className="w-full p-2.5 border border-slate-200 rounded-lg resize-y" />
+                                </label>
                             </div>
 
-                            {/* SECTION 4: Product Badges */}
-                            <div className="space-y-3 md:space-y-4 pb-4 md:pb-4 border-b border-slate-200">
-                                <h3 className="text-base md:text-lg font-semibold text-slate-800 flex items-center gap-2">
-                                    <span className="w-6 md:w-8 h-6 md:h-8 bg-amber-100 rounded-full flex items-center justify-center text-amber-600 font-bold text-xs md:text-sm">4</span>
-                                    Product Badges
-                                </h3>
-
-                                <div className="space-y-2 md:space-y-3">
-                                    <label className="flex items-center p-3 md:p-3 border border-green-200 rounded-lg bg-green-50 hover:bg-green-100 cursor-pointer transition-colors gap-2">
-                                        <input
-                                            type="checkbox"
-                                            checked={editFormData.isOrganic}
-                                            onChange={(e) => setEditFormData({ ...editFormData, isOrganic: e.target.checked })}
-                                            className="w-5 md:w-4 h-5 md:h-4 text-green-600 rounded focus:ring-2 focus:ring-green-500 cursor-pointer flex-shrink-0"
-                                        />
-                                        <span className="flex items-center gap-2 font-medium text-green-700 text-sm md:text-sm">
-                                            <FontAwesomeIcon icon={faLeaf} className="text-green-600 text-xs" />
-                                            Organic Product
-                                        </span>
-                                    </label>
-
-                                    <label className="flex items-center p-3 md:p-3 border border-lime-200 rounded-lg bg-lime-50 hover:bg-lime-100 cursor-pointer transition-colors gap-2">
-                                        <input
-                                            type="checkbox"
-                                            checked={editFormData.isVegan}
-                                            onChange={(e) => setEditFormData({ ...editFormData, isVegan: e.target.checked })}
-                                            className="w-5 md:w-4 h-5 md:h-4 text-lime-600 rounded focus:ring-2 focus:ring-lime-500 cursor-pointer flex-shrink-0"
-                                        />
-                                        <span className="flex items-center gap-2 font-medium text-lime-700 text-sm md:text-sm">
-                                            <FontAwesomeIcon icon={faLeaf} className="text-lime-600 text-xs" />
-                                            Vegan Product
-                                        </span>
-                                    </label>
-                                </div>
-                            </div>
-
-                            {/* SECTION 5: Variants */}
-                            <div className="space-y-3 md:space-y-4 pb-4 md:pb-4 border-b border-slate-200">
-                                <h3 className="text-base md:text-lg font-semibold text-slate-800 flex items-center gap-2">
-                                    <span className="w-6 md:w-8 h-6 md:h-8 bg-cyan-100 rounded-full flex items-center justify-center text-cyan-600 font-bold text-xs md:text-sm">5</span>
-                                    Product Variants ({editingVariants.length})
-                                </h3>
-
-                                {editingVariants.length > 0 ? (
-                                    <div className="space-y-2 md:space-y-2 mb-4 md:mb-4">
-                                        {editingVariants.map((variant, idx) => (
-                                            <div key={variant.id} className="flex items-center justify-between p-4 md:p-3 bg-cyan-50 border border-cyan-200 rounded-lg">
-                                                <span className="text-base md:text-sm font-medium text-slate-700">
-                                                    {variant.quantity} {variant.quantityUnit === 'PIECE' ? 'pieces' : variant.quantityUnit === 'KG' ? 'kg' : variant.quantityUnit === 'GRAM' ? 'g' : variant.quantityUnit === 'LITER' ? 'L' : variant.quantityUnit === 'MILLILITER' ? 'ml' : variant.quantityUnit} 
-                                                    <span className="text-xs md:text-xs text-slate-500 ml-2">({variant.availableUnits} available)</span>
-                                                </span>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => setEditingVariants(prev => prev.filter((_, i) => i !== idx))}
-                                                    className="text-red-600 hover:text-red-700 p-2 md:p-1"
-                                                    title="Delete variant"
-                                                >
-                                                    <FontAwesomeIcon icon={faTrash} className="text-base md:text-sm" />
-                                                </button>
-                                            </div>
+                            <div className="space-y-3 pb-4 border-b border-slate-200">
+                                <h3 className="text-lg font-semibold text-slate-800">Size, Color & Stock Variants</h3>
+                                {editingVariants.map((variant, index) => (
+                                    <div key={variant.id} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 p-3 bg-slate-50 border border-slate-200 rounded-lg">
+                                        {[
+                                            ["size", "Size"],
+                                            ["color", "Color"],
+                                            ["material", "Material"],
+                                            ["fit", "Fit"],
+                                            ["style", "Style / Pattern"],
+                                            ["sku", "SKU"],
+                                            ["price", "Variant Price"],
+                                            ["mrp", "Variant MRP"]
+                                        ].map(([field, label]) => (
+                                            <input key={field}
+                                                type={["price", "mrp"].includes(field) ? "number" : "text"}
+                                                min={["price", "mrp"].includes(field) ? "0" : undefined}
+                                                placeholder={label}
+                                                value={variant[field] ?? ""}
+                                                onChange={(e) => {
+                                                    const value = ["price", "mrp"].includes(field) && e.target.value !== "" ? Number(e.target.value) : e.target.value
+                                                    setEditingVariants((current) => current.map((item, i) => i === index ? { ...item, [field]: value } : item))
+                                                }}
+                                                className="p-2 border border-slate-200 rounded" />
                                         ))}
+                                        <span className="self-center text-sm text-slate-600">{variant.availableUnits} available</span>
+                                        <button type="button" onClick={() => setEditingVariants((current) => current.filter((_, i) => i !== index))}
+                                            className="text-red-600 hover:bg-red-50 p-2 rounded" title="Remove variant">
+                                            <FontAwesomeIcon icon={faTrash} /> Remove
+                                        </button>
                                     </div>
-                                ) : (
-                                    <p className="text-sm md:text-sm text-slate-600 italic">No variants added yet</p>
-                                )}
-
-                                <div className="p-4 md:p-3 bg-cyan-50 border border-cyan-200 rounded-lg space-y-3 md:space-y-3">
-                                    <p className="text-sm md:text-sm font-medium text-slate-700">Add New Variant</p>
-                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 md:gap-3">
-                                        <input
-                                            type="number"
-                                            min="1"
-                                            placeholder="Quantity"
-                                            value={newVariant.quantity}
-                                            onChange={(e) => setNewVariant({ ...newVariant, quantity: e.target.value })}
-                                            className="p-3 md:p-2 px-4 md:px-3 border border-cyan-200 rounded focus:outline-none focus:ring-2 focus:ring-cyan-500 text-base md:text-sm"
-                                        />
-                                        <select
-                                            value={newVariant.quantityUnit}
-                                            onChange={(e) => setNewVariant({ ...newVariant, quantityUnit: e.target.value })}
-                                            className="p-3 md:p-2 px-4 md:px-3 border border-cyan-200 rounded focus:outline-none focus:ring-2 focus:ring-cyan-500 text-base md:text-sm"
-                                        >
-                                            <option value="PIECE">Piece</option>
-                                            <option value="KG">Kg</option>
-                                            <option value="GRAM">Gram</option>
-                                            <option value="LITER">Liter</option>
-                                            <option value="MILLILITER">Milliliter</option>
-                                            <option value="DOZEN">Dozen</option>
-                                            <option value="PACKET">Packet</option>
-                                            <option value="BOTTLE">Bottle</option>
-                                            <option value="BOX">Box</option>
-                                        </select>
-                                        <input
-                                            type="number"
-                                            min="1"
-                                            placeholder="Total Units"
-                                            value={newVariant.totalUnits}
-                                            onChange={(e) => setNewVariant({ ...newVariant, totalUnits: e.target.value })}
-                                            className="p-3 md:p-2 px-4 md:px-3 border border-cyan-200 rounded focus:outline-none focus:ring-2 focus:ring-cyan-500 text-base md:text-sm md:col-span-2"
-                                        />
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => {
-                                            if(newVariant.quantity && newVariant.totalUnits) {
-                                                setEditingVariants([...editingVariants, {
-                                                    id: `new-${Date.now()}`,
-                                                    quantity: parseFloat(newVariant.quantity),
-                                                    quantityUnit: newVariant.quantityUnit,
-                                                    totalUnits: parseFloat(newVariant.totalUnits),
-                                                    availableUnits: parseFloat(newVariant.totalUnits)
-                                                }])
-                                                setNewVariant({ quantity: '', quantityUnit: 'PIECE', totalUnits: '' })
-                                                toast.success('Variant added')
-                                            } else {
-                                                toast.error('Fill quantity and total units')
-                                            }
-                                        }}
-                                        className="w-full py-3 md:py-2 px-3 md:px-3 bg-cyan-500 hover:bg-cyan-600 text-white rounded font-medium text-base md:text-sm transition-colors flex items-center justify-center gap-2"
-                                    >
-                                        <FontAwesomeIcon icon={faPlus} className="text-sm" />
-                                        Add Variant
+                                ))}
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 p-3 bg-indigo-50 border border-indigo-200 rounded-lg">
+                                    {[
+                                        ["size", "Size"],
+                                        ["color", "Color"],
+                                        ["material", "Material"],
+                                        ["fit", "Fit"],
+                                        ["style", "Style / Pattern"],
+                                        ["sku", "SKU (optional)"],
+                                        ["price", "Variant Price (optional)"],
+                                        ["mrp", "Variant MRP (optional)"],
+                                        ["totalUnits", "Available stock"]
+                                    ].map(([field, label]) => (
+                                        <input key={field} type={field === "price" || field === "mrp" || field === "totalUnits" ? "number" : "text"}
+                                            min={field === "price" || field === "mrp" || field === "totalUnits" ? "0" : undefined}
+                                            placeholder={label} value={newVariant[field]}
+                                            onChange={(e) => setNewVariant({ ...newVariant, [field]: e.target.value })}
+                                            className="p-2 border border-slate-200 rounded" />
+                                    ))}
+                                    <button type="button" onClick={() => {
+                                        if ((!newVariant.size && !newVariant.color) || newVariant.totalUnits === "") {
+                                            toast.error("Add a size or color and stock count")
+                                            return
+                                        }
+                                        const stock = Number(newVariant.totalUnits)
+                                        if (!Number.isInteger(stock) || stock < 0) {
+                                            toast.error("Stock must be a non-negative whole number")
+                                            return
+                                        }
+                                        setEditingVariants((current) => [...current, {
+                                            ...newVariant,
+                                            id: `new-${Date.now()}`,
+                                            totalUnits: stock,
+                                            availableUnits: stock,
+                                            price: newVariant.price === "" ? null : Number(newVariant.price),
+                                            mrp: newVariant.mrp === "" ? null : Number(newVariant.mrp),
+                                            attributes: {}
+                                        }])
+                                        setNewVariant({ sku: '', size: '', color: '', material: '', fit: '', style: '', price: '', mrp: '', totalUnits: '' })
+                                    }} className="bg-slate-900 hover:bg-slate-700 text-white rounded p-2">
+                                        <FontAwesomeIcon icon={faPlus} /> Add Variant
                                     </button>
                                 </div>
                             </div>
@@ -701,7 +624,7 @@ export default function StoreManageProducts() {
                                                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
                                                     {editingProduct?.productVariants?.map((pv) => (
                                                         <div key={pv.id} className="bg-orange-50 rounded p-3 border border-orange-200 text-center">
-                                                            <p className="text-xs font-semibold text-slate-700">{pv.quantity}{pv.quantityUnit === 'PIECE' ? 'x' : pv.quantityUnit === 'KG' ? 'kg' : pv.quantityUnit === 'GRAM' ? 'g' : pv.quantityUnit === 'LITER' ? 'L' : pv.quantityUnit === 'MILLILITER' ? 'ml' : pv.quantityUnit}</p>
+                                                            <p className="text-xs font-semibold text-slate-700">{formatVariantLabel(pv) || 'One Size'}</p>
                                                             <p className="text-lg font-bold text-orange-600">{pv.availableUnits}</p>
                                                         </div>
                                                     ))}
@@ -730,7 +653,7 @@ export default function StoreManageProducts() {
                                                 <div className="grid grid-cols-2 md:grid-cols-2 gap-3 md:gap-2">
                                                     {editingProduct?.productVariants?.map((pv) => (
                                                         <div key={pv.id}>
-                                                            <label className="text-xs md:text-xs font-medium text-slate-700 block mb-2 md:mb-1">{pv.quantity}{pv.quantityUnit === 'PIECE' ? 'x' : pv.quantityUnit === 'KG' ? 'kg' : pv.quantityUnit === 'GRAM' ? 'g' : pv.quantityUnit === 'LITER' ? 'L' : pv.quantityUnit === 'MILLILITER' ? 'ml' : pv.quantityUnit}</label>
+                                                            <label className="text-xs md:text-xs font-medium text-slate-700 block mb-2 md:mb-1">{formatVariantLabel(pv) || 'One Size'}</label>
                                                             <input
                                                                 type="number"
                                                                 min="0"

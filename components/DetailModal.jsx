@@ -187,8 +187,8 @@ const DetailModal = ({ order, onClose }) => {
                                     {/* Details */}
                                     <div className="flex-1 min-w-0">
                                         <p className="text-xs font-bold text-black truncate">{item.product.name}</p>
-                                        {item.selectedVariant && (
-                                            <p className="text-xs text-gray-600 mt-0.5">{item.selectedVariant}</p>
+                                        {item.variantLabel && (
+                                            <p className="text-xs text-gray-600 mt-0.5">{item.variantLabel}</p>
                                         )}
                                         <div className="flex items-center gap-3 mt-1 text-xs">
                                             <span className="text-gray-600">Qty: <span className="font-semibold text-black">{item.quantity}</span></span>

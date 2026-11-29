@@ -6,7 +6,7 @@ export async function GET(request){
     try {
         // Get store username from query params
         const { searchParams } = new URL(request.url)
-        const username = searchParams.get('username').toLowerCase();
+        const username = searchParams.get('username')?.toLowerCase()
 
         if(!username){
             return NextResponse.json({error: "missing username"}, { status: 400 })
@@ -15,7 +15,15 @@ export async function GET(request){
         // Get store info and inStock products with ratings
         const store = await prisma.store.findUnique({
             where: {username, isActive: true},
-            include: {Product: {include: {rating: true}}}
+            include: {
+                Product: {
+                    where: { inStock: true, isArchived: false },
+                    include: {
+                        rating: true,
+                        productVariants: { where: { isActive: true } }
+                    }
+                }
+            }
         })
 
         if(!store){

@@ -141,7 +141,7 @@ export default function CheckoutComponent() {
             })
 
             // Initialize Razorpay
-            const options = {calculateTotal()
+            const options = {
                 key: data.keyId,
                 amount: Math.round(total * 100), // Amount in paise
                 currency: 'INR',
@@ -324,7 +324,7 @@ export default function CheckoutComponent() {
                                         <div key={index} className="flex justify-between items-center py-2 border-b border-slate-100">
                                             <div className="flex-1">
                                                 <p className="text-sm font-medium text-slate-800">{item.productName || 'Product'}</p>
-                                                {item.selectedVariant && <p className="text-xs text-slate-500">Variant: {item.selectedVariant}</p>}
+                                                {item.variantLabel && <p className="text-xs text-slate-500">{item.variantLabel}</p>}
                                             </div>
                                             <p className="text-sm text-slate-600">{quantity} x ₹{price}</p>
                                             <p className="text-sm font-medium text-slate-800">₹{price * quantity}</p>

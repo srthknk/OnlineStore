@@ -9,7 +9,8 @@
     "strict": false,
     "forceConsistentCasingInFileNames": true,
     "noEmit": true,
-    "moduleResolution": "node"
+    "moduleResolution": "node",
+    "ignoreDeprecations": "6.0"
   },
   "include": ["next.config.mjs", "**/*.js", "**/*.jsx"],
   "exclude": ["node_modules"]

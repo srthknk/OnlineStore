@@ -1,6 +1,7 @@
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
 import crypto from 'crypto'
+import { deductOrderInventory } from '@/lib/order-inventory'
 
 // Razorpay sends webhooks for payment events
 export async function POST(request) {
@@ -48,27 +49,7 @@ export async function POST(request) {
 
 // Handle successful payment authorization
 async function handlePaymentAuthorized(payment) {
-    try {
-        const order = await prisma.order.findFirst({
-            where: {
-                razorpayOrderId: payment.order_id
-            }
-        })
-
-        if (order) {
-            await prisma.order.update({
-                where: { id: order.id },
-                data: {
-                    paymentStatus: 'SUCCESS',
-                    razorpayPaymentId: payment.id,
-                    isPaid: true
-                }
-            })
-            console.log(`Payment authorized for order: ${order.id}`)
-        }
-    } catch (error) {
-        console.error('Error handling payment authorized:', error)
-    }
+    console.log(`Payment authorized; awaiting capture for Razorpay order: ${payment.order_id}`)
 }
 
 // Handle failed payment
@@ -97,15 +78,13 @@ async function handlePaymentFailed(payment) {
 
 // Handle payment captured
 async function handlePaymentCaptured(payment) {
-    try {
-        const order = await prisma.order.findFirst({
-            where: {
-                razorpayOrderId: payment.order_id
-            }
-        })
+    const order = await prisma.order.findFirst({
+        where: { razorpayOrderId: payment.order_id }
+    })
 
-        if (order) {
-            await prisma.order.update({
+    if (order) {
+        await prisma.$transaction(async (transaction) => {
+            await transaction.order.update({
                 where: { id: order.id },
                 data: {
                     paymentStatus: 'SUCCESS',
@@ -113,10 +92,9 @@ async function handlePaymentCaptured(payment) {
                     isPaid: true
                 }
             })
-            console.log(`Payment captured for order: ${order.id}`)
-        }
-    } catch (error) {
-        console.error('Error handling payment captured:', error)
+            await deductOrderInventory(transaction, order.id)
+        })
+        console.log(`Payment captured for order: ${order.id}`)
     }
 }
 

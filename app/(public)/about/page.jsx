@@ -41,7 +41,7 @@ export default function About() {
                         About {storeName}
                     </h1>
                     <p className="text-base sm:text-lg lg:text-xl text-indigo-100 max-w-2xl mx-auto">
-                        Your trusted online destination for fresh, quality groceries and everyday essentials delivered to your door
+                        Your destination for Indian fashion, everyday clothing, and occasion wear delivered to your door
                     </p>
                 </div>
             </section>
@@ -54,16 +54,16 @@ export default function About() {
                             Our Mission
                         </h2>
                         <p className="text-base sm:text-lg text-slate-600 mb-4 leading-relaxed">
-                            At {storeName}, we believe in making fresh, high-quality groceries accessible to everyone. Our mission is to provide a wide selection of fresh produce, organic products, and everyday essentials at competitive prices with exceptional convenience.
+                            At {storeName}, we make it easy to discover quality clothing for every day and every occasion. Our collection brings together Indian ethnic wear, contemporary styles, footwear, and accessories for the whole family.
                         </p>
                         <p className="text-base sm:text-lg text-slate-600 leading-relaxed">
-                            We're committed to delivering farm-fresh quality, supporting local farmers, and providing seamless online shopping with reliable delivery to your doorstep.
+                            We are committed to thoughtful product details, dependable service, and a simple shopping experience with reliable delivery across India.
                         </p>
                     </div>
                     <div className="hidden lg:block">
                         <img 
-                            src="https://images.unsplash.com/photo-1488459716781-38569866f2f0?w=500&h=500&fit=crop" 
-                            alt="Fresh Groceries" 
+                            src="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=500&h=500&fit=crop"
+                            alt="Fashion collection"
                             className="rounded-lg shadow-lg w-full"
                         />
                     </div>
@@ -81,9 +81,9 @@ export default function About() {
                         <div className="mb-4 md:flex md:justify-start flex justify-center">
                             <FontAwesomeIcon icon={faLightbulb} className="w-10 h-10 sm:w-12 sm:h-12 text-indigo-600" />
                         </div>
-                        <h3 className="text-lg sm:text-xl font-semibold text-slate-800 mb-3">Freshness</h3>
+                        <h3 className="text-lg sm:text-xl font-semibold text-slate-800 mb-3">Quality</h3>
                         <p className="text-sm sm:text-base text-slate-600">
-                            We prioritize freshness and quality in every item. Our products are sourced directly from trusted suppliers and local farmers to ensure you get the freshest groceries.
+                            We focus on clear product information, considered materials, and styles made to be worn with confidence.
                         </p>
                     </div>
 
@@ -92,9 +92,9 @@ export default function About() {
                             <div className="mb-4 md:flex md:justify-start flex justify-center">
                                 <FontAwesomeIcon icon={faAward} className="w-10 h-10 sm:w-12 sm:h-12 text-indigo-600" />
                             </div>
-                            <h3 className="text-lg sm:text-xl font-semibold text-slate-800 mb-3">Sustainability</h3>
+                            <h3 className="text-lg sm:text-xl font-semibold text-slate-800 mb-3">Personal Style</h3>
                             <p className="text-sm sm:text-base text-slate-600">
-                                We're committed to eco-friendly practices and sustainable sourcing. We support local farmers and promote organic products to protect our environment for future generations.
+                                From everyday essentials to festive outfits, we bring together styles for different tastes, occasions, and wardrobes.
                             </p>
                         </div>
 
@@ -105,7 +105,7 @@ export default function About() {
                             </div>
                             <h3 className="text-lg sm:text-xl font-semibold text-slate-800 mb-3">Community</h3>
                             <p className="text-sm sm:text-base text-slate-600">
-                                We believe in supporting our community by promoting local farmers, offering quality products at fair prices, and building relationships with our customers and suppliers.
+                                We aim to make apparel shopping welcoming and convenient for customers and sellers across India.
                             </p>
                         </div>
                     </div>
@@ -119,13 +119,13 @@ export default function About() {
                 </h2>
                 <div className="prose prose-sm sm:prose lg:prose-lg max-w-none text-slate-600 space-y-4 sm:space-y-6 md:text-left text-center">
                     <p>
-                        {storeName} was founded with a simple vision: to revolutionize grocery shopping by bringing fresh, quality products online with convenient delivery. We started as a small team of entrepreneurs passionate about healthy living and supporting local farmers.
+                        {storeName} was founded with a simple vision: make great clothing and personal style easy to discover and shop online. We bring together everyday essentials, contemporary fashion and Indian occasion wear for the whole family.
                     </p>
                     <p>
-                        Over the years, we've grown into a trusted grocery platform serving thousands of customers across the country. What started as a local delivery service has evolved into a comprehensive online grocery marketplace, allowing busy families and health-conscious consumers to shop anytime, anywhere.
+                        Our collection celebrates the range of India's wardrobes, from sarees, kurtas and festive looks to modern casualwear, footwear and accessories. Browse styles by category, select the size and color that suit you, and order with convenient delivery.
                     </p>
                     <p>
-                        Today, {storeName} stands as a beacon of freshness, quality, and reliability in the grocery industry. Our success is built on the trust of our customers and partnerships with local farmers, and we're committed to continuing to deliver excellence.
+                        Today, {storeName} is focused on dependable service, thoughtful collections and a smoother shopping experience. We are committed to helping customers find clothing they feel comfortable and confident wearing.
                     </p>
                 </div>
             </section>

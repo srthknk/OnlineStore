@@ -8,6 +8,7 @@ import { faTrash, faShoppingCart } from "@fortawesome/free-solid-svg-icons";
 import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useDispatch, useSelector } from "react-redux";
+import { formatVariantLabel, getVariantPrice } from "@/lib/apparel";
 
 export default function Cart() {
 
@@ -22,34 +23,35 @@ export default function Cart() {
     const [totalPrice, setTotalPrice] = useState(0);
 
     const createCartArray = () => {
-        setTotalPrice(0);
         const cartArray = [];
+        let cartTotal = 0;
         for (const [key, value] of Object.entries(cartItems)) {
-            // Extract productId from key (format: "productId" or "productId-variant")
             let productId, selectedVariant = null;
-            
             if (typeof value === 'number') {
-                // Old format: key is productId directly
                 productId = key;
             } else {
-                // New format: value has productId and selectedVariant
                 productId = value.productId;
                 selectedVariant = value.selectedVariant;
             }
             
             const product = products.find(product => product.id === productId);
-            if (product) {
+            const variant = product?.productVariants?.find((item) => item.id === selectedVariant);
+            if (product && variant) {
                 const quantity = typeof value === 'number' ? value : value.quantity;
+                const price = getVariantPrice(product, variant);
                 cartArray.push({
                     ...product,
                     quantity,
                     selectedVariant,
+                    variantLabel: formatVariantLabel(variant) || 'One Size',
+                    price,
                     cartKey: key
                 });
-                setTotalPrice(prev => prev + product.price * quantity);
+                cartTotal += price * quantity;
             }
         }
         setCartArray(cartArray);
+        setTotalPrice(cartTotal);
     }
 
     const handleDeleteItemFromCart = (productId, selectedVariant) => {
@@ -95,22 +97,20 @@ export default function Cart() {
                                                         <div className="flex-1">
                                                             <p className="font-medium text-slate-900 mb-1">{item.name}</p>
                                                             <p className="text-xs text-slate-500 mb-2">{item.category}</p>
-                                                            {item.selectedSize && (
-                                                                <p className="text-xs text-blue-600 font-medium">Size: {item.selectedSize}</p>
-                                                            )}
+                                                            <p className="text-xs text-blue-600 font-medium">{item.variantLabel}</p>
                                                             <p className="font-semibold text-indigo-600">{currency}{item.price}</p>
                                                         </div>
                                                     </div>
                                                 </td>
                                                 <td className="px-4 py-4 text-center">
-                                                    <Counter productId={item.id} selectedSize={item.selectedSize} />
+                                                    <Counter productId={item.id} selectedVariant={item.selectedVariant} />
                                                 </td>
                                                 <td className="px-4 py-4 text-right font-semibold text-slate-900">
                                                     {currency}{(item.price * item.quantity).toLocaleString()}
                                                 </td>
                                                 <td className="px-4 py-4 text-center">
                                                     <button 
-                                                        onClick={() => handleDeleteItemFromCart(item.id, item.selectedSize)} 
+                                                        onClick={() => handleDeleteItemFromCart(item.id, item.selectedVariant)}
                                                         className="text-red-500 hover:bg-red-50 hover:text-red-600 p-2.5 rounded-full transition-colors duration-300"
                                                         title="Remove item"
                                                     >
@@ -134,20 +134,18 @@ export default function Cart() {
                                             <div className="flex-1">
                                                 <p className="font-medium text-slate-900 text-sm mb-1">{item.name}</p>
                                                 <p className="text-xs text-slate-500 mb-2">{item.category}</p>
-                                                {item.selectedSize && (
-                                                    <p className="text-xs text-blue-600 font-medium">Size: {item.selectedSize}</p>
-                                                )}
+                                                <p className="text-xs text-blue-600 font-medium">{item.variantLabel}</p>
                                                 <div className="flex justify-between items-center mt-2">
                                                     <p className="font-semibold text-indigo-600">{currency}{(item.price * item.quantity)}</p>
                                                     <button 
-                                                        onClick={() => handleDeleteItemFromCart(item.id, item.selectedSize)} 
+                                                        onClick={() => handleDeleteItemFromCart(item.id, item.selectedVariant)}
                                                         className="text-red-500 hover:bg-red-50 p-2 rounded-full transition-colors"
                                                     >
                                                         <FontAwesomeIcon icon={faTrash} size="sm" />
                                                     </button>
                                                 </div>
                                                 <div className="mt-2">
-                                                    <Counter productId={item.id} selectedSize={item.selectedSize} />
+                                                    <Counter productId={item.id} selectedVariant={item.selectedVariant} />
                                                 </div>
                                             </div>
                                         </div>

@@ -5,6 +5,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 import { faArrowLeft, faMagnifyingGlass, faSliders, faXmark } from "@fortawesome/free-solid-svg-icons"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useSelector } from "react-redux"
+import { APPAREL_CATEGORIES } from "@/lib/apparel"
 
 function ShopContent() {
     const searchParams = useSearchParams()
@@ -16,36 +17,31 @@ function ShopContent() {
     const [localSearch, setLocalSearch] = useState(search || '')
     const [sortBy, setSortBy] = useState('newest')
     const [selectedFilters, setSelectedFilters] = useState({
-        categories: [],
+        categories: searchParams.get('category') ? [searchParams.get('category')] : [],
         priceRange: 'all'
     })
     const [showFilters, setShowFilters] = useState(false)
     const [filtersClosing, setFiltersClosing] = useState(false)
 
-    const categories = ['Fruits & Vegetables', 'Dairy & Eggs', 'Meat & Seafood', 'Bakery', 'Beverages', 'Snacks', 'Spices & Seasonings', 'Canned Goods', 'Frozen Foods', 'Household Items']
     const priceRanges = [
         { label: 'All Prices', value: 'all', min: 0, max: Infinity },
-        { label: 'Under ₹50', value: 'under50', min: 0, max: 50 },
-        { label: '₹50 - ₹100', value: '50-100', min: 50, max: 100 },
-        { label: '₹100 - ₹200', value: '100-200', min: 100, max: 200 },
-        { label: 'Above ₹200', value: 'above200', min: 200, max: Infinity }
+        { label: 'Under ₹500', value: 'under500', min: 0, max: 500 },
+        { label: '₹500 - ₹1,500', value: '500-1500', min: 500, max: 1500 },
+        { label: '₹1,500 - ₹3,000', value: '1500-3000', min: 1500, max: 3000 },
+        { label: 'Above ₹3,000', value: 'above3000', min: 3000, max: Infinity }
     ]
 
     // Filter products - MUST be defined BEFORE useEffect that depends on it
     const filteredProducts = useMemo(() => {
-        let result = products
-
-        // Exclude expired products (data consistency validation)
-        result = result.filter(product => {
-            if (!product.expiryDate) return true
-            return new Date(product.expiryDate) > new Date()
-        })
+        let result = [...products]
 
         // Search filter
         if (localSearch) {
             result = result.filter(product =>
                 product.name.toLowerCase().includes(localSearch.toLowerCase()) ||
-                product.description.toLowerCase().includes(localSearch.toLowerCase())
+                product.description.toLowerCase().includes(localSearch.toLowerCase()) ||
+                product.brand?.toLowerCase().includes(localSearch.toLowerCase()) ||
+                product.category.toLowerCase().includes(localSearch.toLowerCase())
             )
         }
 
@@ -118,7 +114,7 @@ function ShopContent() {
     }
 
     return (
-        <div className="min-h-[70vh] mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-gradient-to-br from-white via-slate-50 to-slate-100">
+        <div className="min-h-[70vh] mx-auto px-4 sm:px-6 lg:px-8 py-8 bg-gradient-to-br from-white via-stone-50 to-slate-100">
             <div className="max-w-7xl mx-auto">
                 {/* Mobile Sort & Filter Buttons - Top of Page */}
                 <div className="md:hidden mb-6 grid grid-cols-2 gap-2">
@@ -154,7 +150,7 @@ function ShopContent() {
                             </button>
                         )}
                         <h1 className="text-3xl sm:text-4xl lg:text-5xl font-light text-slate-900 tracking-tight">
-                            Discover <span className="font-medium bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent">Premium</span> Products
+                            Discover <span className="font-medium bg-gradient-to-r from-amber-900 to-stone-600 bg-clip-text text-transparent">Indian</span> Apparel
                         </h1>
                     </div>
                     <p className="text-slate-600 text-sm sm:text-base font-light ml-1" suppressHydrationWarning>
@@ -296,7 +292,7 @@ function ShopContent() {
                                             />
                                             <span className="text-sm text-slate-700 group-hover:text-indigo-600 transition-colors duration-200 font-light">All Categories</span>
                                         </label>
-                                        {categories.map((cat) => (
+                                        {APPAREL_CATEGORIES.map((cat) => (
                                             <label
                                                 key={cat}
                                                 className="flex items-center gap-3 cursor-pointer group"
@@ -391,7 +387,7 @@ function ShopContent() {
                                                 />
                                                 <span className="text-sm text-slate-700 group-hover:text-indigo-600 transition-colors duration-200 font-light">All Categories</span>
                                             </label>
-                                            {categories.map((cat) => (
+                                            {APPAREL_CATEGORIES.map((cat) => (
                                                 <label
                                                     key={cat}
                                                     className="flex items-center gap-3 cursor-pointer group"

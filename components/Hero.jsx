@@ -4,7 +4,7 @@ import axios from 'axios'
 import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
-import { faPills, faDog, faBaby } from '@fortawesome/free-solid-svg-icons'
+import { faShirt, faPersonDress, faChild } from '@fortawesome/free-solid-svg-icons'
 import CategoriesMarquee from './CategoriesMarquee'
 import HeroCategoriesCarousel from './HeroCategoriesCarousel'
 
@@ -49,34 +49,34 @@ const Hero = () => {
     // Feature cards from admin settings
     const featureCards = settings ? [
         {
-            icon: faPills,
+            icon: faShirt,
             title: settings.featureCardTitle1,
             description: settings.featureCardDesc1,
             buttonText: settings.featureCardButton1,
             image: settings.featureCardImage1,
-            bgColor: 'from-cyan-400 to-teal-500',
-            darkBgColor: 'from-cyan-500 to-teal-600',
-            link: settings.featureCardLink1 || '/shop?category=pharmacy'
+            bgColor: 'from-amber-700 to-orange-500',
+            darkBgColor: 'from-amber-800 to-orange-600',
+            link: settings.featureCardLink1 || '/shop?category=Ethnic%20Wear'
         },
         {
-            icon: faDog,
+            icon: faPersonDress,
             title: settings.featureCardTitle2,
             description: settings.featureCardDesc2,
             buttonText: settings.featureCardButton2,
             image: settings.featureCardImage2,
-            bgColor: 'from-yellow-400 to-amber-500',
-            darkBgColor: 'from-yellow-500 to-amber-600',
-            link: settings.featureCardLink2 || '/shop?category=petcare'
+            bgColor: 'from-rose-400 to-pink-600',
+            darkBgColor: 'from-rose-500 to-pink-700',
+            link: settings.featureCardLink2 || '/shop?category=Dresses'
         },
         {
-            icon: faBaby,
+            icon: faChild,
             title: settings.featureCardTitle3,
             description: settings.featureCardDesc3,
             buttonText: settings.featureCardButton3,
             image: settings.featureCardImage3,
-            bgColor: 'from-blue-300 to-blue-400',
-            darkBgColor: 'from-blue-400 to-blue-500',
-            link: settings.featureCardLink3 || '/shop?category=baby'
+            bgColor: 'from-indigo-400 to-violet-500',
+            darkBgColor: 'from-indigo-500 to-violet-600',
+            link: settings.featureCardLink3 || '/shop?category=Kids%27%20Clothing'
         }
     ] : []
     

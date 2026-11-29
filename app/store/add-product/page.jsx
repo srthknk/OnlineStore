@@ -6,30 +6,30 @@ import Image from "next/image"
 import { useState } from "react"
 import { toast } from "react-hot-toast"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { faPlus, faTrash, faLink, faImage, faLeaf } from "@fortawesome/free-solid-svg-icons"
+import { faPlus, faTrash, faLink, faImage } from "@fortawesome/free-solid-svg-icons"
+import { APPAREL_CATEGORIES, APPAREL_GENDERS } from "@/lib/apparel"
 
-const QUANTITY_UNITS = ['PIECE', 'KG', 'GRAM', 'LITER', 'MILLILITER', 'DOZEN', 'PACKET', 'BOTTLE', 'BOX']
+const EMPTY_PRODUCT_INFO = {
+    name: "",
+    description: "",
+    mrp: 0,
+    price: 0,
+    category: "",
+    brand: "",
+    gender: "",
+    fabric: "",
+    material: "",
+    fit: "",
+    occasion: "",
+    careInstructions: "",
+    countryOfOrigin: "India"
+}
 
 export default function StoreAddProduct() {
 
-    const categories = ['Fresh Produce', 'Dairy & Eggs', 'Meat & Fish', 'Pantry Staples', 'Frozen Foods', 'Beverages', 'Organic', 'Bakery', 'Snacks', 'Spices', 'Others']
-
     const [images, setImages] = useState({ 1: null, 2: null, 3: null, 4: null })
     const [imageUrls, setImageUrls] = useState({ 1: '', 2: '', 3: '', 4: '' })
-    const [productInfo, setProductInfo] = useState({
-        name: "",
-        description: "",
-        mrp: 0,
-        price: 0,
-        category: "",
-        hasVariants: false,
-        manufacturingDate: "",
-        expiryDate: "",
-        isOrganic: false,
-        isVegan: false,
-        manufacturer: "",
-        units: 0,
-    })
+    const [productInfo, setProductInfo] = useState(EMPTY_PRODUCT_INFO)
     const [productVariants, setProductVariants] = useState([])
     const [loading, setLoading] = useState(false)
     const [aiUsed, setAiUsed] = useState(false)
@@ -38,21 +38,23 @@ export default function StoreAddProduct() {
 
     const onChangeHandler = (e) => {
         const { name, value, type, checked } = e.target
-        setProductInfo({ 
-            ...productInfo, 
-            [name]: type === 'checkbox' ? checked : value 
-        })
+        setProductInfo({ ...productInfo, [name]: type === 'checkbox' ? checked : value })
     }
 
     const addVariant = () => {
-        setProductVariants([...productVariants, { quantity: '', quantityUnit: '', totalUnits: 0 }])
+        setProductVariants([...productVariants, {
+            sku: '', size: '', color: '', material: '', fit: '', style: '',
+            price: '', mrp: '', totalUnits: 0, availableUnits: 0, attributes: {}
+        }])
     }
 
     const updateVariant = (index, field, value) => {
         const updatedVariants = [...productVariants]
+        const parsedValue = ['totalUnits', 'price', 'mrp'].includes(field) && value !== '' ? Number(value) : value
         updatedVariants[index] = { 
             ...updatedVariants[index], 
-            [field]: field === 'totalUnits' ? Number(value) : value 
+            [field]: parsedValue,
+            ...(field === 'totalUnits' ? { availableUnits: Number(value) } : {})
         }
         setProductVariants(updatedVariants)
     }
@@ -121,18 +123,12 @@ export default function StoreAddProduct() {
                 return toast.error('Please upload or provide image URLs (at least one)')
             }
 
-            if(productInfo.manufacturingDate && productInfo.expiryDate) {
-                if(new Date(productInfo.manufacturingDate) > new Date(productInfo.expiryDate)) {
-                    return toast.error('Expiry date must be after manufacturing date')
-                }
+            if(productVariants.length === 0){
+                return toast.error('Add at least one size or color variant')
             }
 
-            if(productInfo.hasVariants && productVariants.length === 0){
-                return toast.error('Please add at least one variant')
-            }
-
-            if(productInfo.hasVariants && productVariants.some(v => !v.quantity || !v.quantityUnit || v.totalUnits <= 0)){
-                return toast.error('All variants must have quantity, unit, and stock > 0')
+            if(productVariants.some(v => (!v.size && !v.color) || !Number.isInteger(v.totalUnits) || v.totalUnits < 0)){
+                return toast.error('Each variant needs a size or color and a valid stock count')
             }
 
             setLoading(true)
@@ -143,11 +139,9 @@ export default function StoreAddProduct() {
             formData.append('mrp', productInfo.mrp)
             formData.append('price', productInfo.price)
             formData.append('category', productInfo.category)
-            formData.append('manufacturingDate', productInfo.manufacturingDate)
-            formData.append('expiryDate', productInfo.expiryDate)
-            formData.append('isOrganic', productInfo.isOrganic)
-            formData.append('isVegan', productInfo.isVegan)
-            formData.append('manufacturer', productInfo.manufacturer)
+            for (const field of ['brand', 'gender', 'fabric', 'material', 'fit', 'occasion', 'careInstructions', 'countryOfOrigin']) {
+                formData.append(field, productInfo[field])
+            }
             
             // Add image URLs to formData
             const urlList = Object.values(imageUrls).filter(url => url?.trim() !== '')
@@ -155,11 +149,7 @@ export default function StoreAddProduct() {
                 formData.append('imageUrls', JSON.stringify(urlList))
             }
             
-            if(productInfo.hasVariants){
-                formData.append('variantsData', JSON.stringify(productVariants))
-            } else {
-                formData.append('units', productInfo.units)
-            }
+            formData.append('variantsData', JSON.stringify(productVariants))
 
             Object.keys(images).forEach((key) => {
                 images[key] && formData.append('images', images[key])
@@ -169,7 +159,7 @@ export default function StoreAddProduct() {
             const { data } = await axios.post('/api/store/product', formData, { headers: { Authorization: `Bearer ${token}` } })
             toast.success(data.message)
 
-            setProductInfo({ name: "", description: "", mrp: 0, price: 0, category: "", hasVariants: false, manufacturingDate: "", expiryDate: "", isOrganic: false, isVegan: false, manufacturer: "", units: 0 })
+            setProductInfo(EMPTY_PRODUCT_INFO)
             setImages({ 1: null, 2: null, 3: null, 4: null })
             setImageUrls({ 1: '', 2: '', 3: '', 4: '' })
             setProductVariants([])
@@ -252,172 +242,88 @@ export default function StoreAddProduct() {
                 <span className="font-medium text-slate-700 text-sm md:text-sm">Category</span>
                 <select onChange={e => setProductInfo({ ...productInfo, category: e.target.value })} value={productInfo.category} className="w-full p-3 md:p-2.5 px-4 md:px-4 outline-none border border-slate-200 rounded-lg focus:border-slate-400 focus:ring-2 focus:ring-green-500 focus:ring-opacity-10 transition-all text-base md:text-sm" required>
                     <option value="">Select a category</option>
-                    {categories.map((category) => (
+                    {APPAREL_CATEGORIES.map((category) => (
                         <option key={category} value={category}>{category}</option>
                     ))}
                 </select>
             </label>
 
-            {/* Grocery-specific Fields */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 mt-6 md:mt-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-6">
+                {[
+                    ["brand", "Brand"],
+                    ["fabric", "Fabric"],
+                    ["material", "Material"],
+                    ["fit", "Fit"],
+                    ["occasion", "Occasion"],
+                    ["countryOfOrigin", "Country of Origin"]
+                ].map(([field, label]) => (
+                    <label key={field} className="flex flex-col gap-2">
+                        <span className="font-medium text-slate-700 text-sm">{label}</span>
+                        <input name={field} value={productInfo[field]} onChange={onChangeHandler}
+                            placeholder={field === "countryOfOrigin" ? "India" : `Enter ${label.toLowerCase()}`}
+                            className="w-full p-3 outline-none border border-slate-200 rounded-lg focus:border-slate-400 focus:ring-2 focus:ring-indigo-500/10" />
+                    </label>
+                ))}
                 <label className="flex flex-col gap-2">
-                    <span className="font-medium text-slate-700 text-sm md:text-sm">Manufacturing Date (Optional)</span>
-                    <input 
-                        type="date" 
-                        name="manufacturingDate" 
-                        onChange={onChangeHandler} 
-                        value={productInfo.manufacturingDate} 
-                        className="w-full p-3 md:p-2.5 px-4 md:px-4 outline-none border border-slate-200 rounded-lg focus:border-slate-400 focus:ring-2 focus:ring-green-500 focus:ring-opacity-10 transition-all text-base md:text-sm" 
-                    />
+                    <span className="font-medium text-slate-700 text-sm">For</span>
+                    <select name="gender" value={productInfo.gender} onChange={onChangeHandler}
+                        className="w-full p-3 outline-none border border-slate-200 rounded-lg focus:border-slate-400">
+                        <option value="">Select audience</option>
+                        {APPAREL_GENDERS.map((gender) => <option key={gender} value={gender}>{gender}</option>)}
+                    </select>
                 </label>
-                <label className="flex flex-col gap-2">
-                    <span className="font-medium text-slate-700 text-sm md:text-sm">Expiry Date (Optional)</span>
-                    <input 
-                        type="date" 
-                        name="expiryDate" 
-                        onChange={onChangeHandler} 
-                        value={productInfo.expiryDate} 
-                        className="w-full p-3 md:p-2.5 px-4 md:px-4 outline-none border border-slate-200 rounded-lg focus:border-slate-400 focus:ring-2 focus:ring-green-500 focus:ring-opacity-10 transition-all text-base md:text-sm" 
-                    />
+                <label className="flex flex-col gap-2 md:col-span-2">
+                    <span className="font-medium text-slate-700 text-sm">Care Instructions</span>
+                    <textarea name="careInstructions" value={productInfo.careInstructions} onChange={onChangeHandler}
+                        rows={2} placeholder="Washing and care instructions"
+                        className="w-full p-3 outline-none border border-slate-200 rounded-lg focus:border-slate-400 resize-y" />
                 </label>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5 mt-6 md:mt-6">
-                <label className="flex flex-col gap-2">
-                    <span className="font-medium text-slate-700 text-sm md:text-sm">Manufacturer (Optional)</span>
-                    <input 
-                        type="text" 
-                        name="manufacturer" 
-                        onChange={onChangeHandler} 
-                        value={productInfo.manufacturer} 
-                        placeholder="Brand or manufacturer name"
-                        className="w-full p-3 md:p-2.5 px-4 md:px-4 outline-none border border-slate-200 rounded-lg focus:border-slate-400 focus:ring-2 focus:ring-green-500 focus:ring-opacity-10 transition-all text-base md:text-sm" 
-                    />
-                </label>
-            </div>
-
-            {/* Organic & Vegan Checkboxes */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-4 mt-6 md:mt-6">
-                <label className="flex items-center gap-3 p-4 md:p-3 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer">
-                    <input 
-                        type="checkbox" 
-                        name="isOrganic" 
-                        checked={productInfo.isOrganic} 
-                        onChange={onChangeHandler}
-                        className="w-6 md:w-5 h-6 md:h-5 cursor-pointer accent-green-600"
-                    />
-                    <span className="font-medium text-slate-700 text-base md:text-sm"><FontAwesomeIcon icon={faLeaf} className="mr-2 text-green-600" />Organic</span>
-                </label>
-                <label className="flex items-center gap-3 p-4 md:p-3 border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors cursor-pointer">
-                    <input 
-                        type="checkbox" 
-                        name="isVegan" 
-                        checked={productInfo.isVegan} 
-                        onChange={onChangeHandler}
-                        className="w-6 md:w-5 h-6 md:h-5 cursor-pointer accent-green-600"
-                    />
-                    <span className="font-medium text-slate-700 text-base md:text-sm"><FontAwesomeIcon icon={faLeaf} className="mr-2 text-lime-600" />Vegan</span>
-                </label>
-            </div>
-
-            {/* Product Variants Toggle */}
-            <div className="my-6 md:my-6 p-4 md:p-4 border border-emerald-200 bg-emerald-50 rounded-lg">
-                <label className="flex items-center gap-3 cursor-pointer">
-                    <input 
-                        type="checkbox" 
-                        name="hasVariants" 
-                        checked={productInfo.hasVariants} 
-                        onChange={onChangeHandler}
-                        className="w-6 md:w-5 h-6 md:h-5 cursor-pointer accent-emerald-600"
-                    />
-                    <span className="font-medium text-slate-700 text-base md:text-sm">This Product Has Multiple Variants</span>
-                </label>
-                <p className="text-xs md:text-xs text-slate-600 mt-3 md:mt-2">Enable for products with different sizes/quantities (e.g., 500g, 1kg, 2kg)</p>
-            </div>
-
-            {/* Stock Units for Products without Variants */}
-            {!productInfo.hasVariants && (
-                <label className="flex flex-col gap-2 my-6 md:my-6">
-                    <span className="font-medium text-slate-700 text-sm md:text-sm">Available Units</span>
-                    <input 
-                        type="number" 
-                        name="units" 
-                        onChange={onChangeHandler} 
-                        value={productInfo.units} 
-                        placeholder="0" 
-                        className="w-full p-3 md:p-2.5 px-4 md:px-4 outline-none border border-slate-200 rounded-lg focus:border-slate-400 focus:ring-2 focus:ring-green-500 focus:ring-opacity-10 transition-all text-base md:text-sm" 
-                        required 
-                    />
-                </label>
-            )}
-
-            {/* Product Variants Section */}
-            {productInfo.hasVariants && (
-                <div className="my-6 md:my-6 p-4 md:p-5 border-2 border-emerald-200 bg-emerald-50 rounded-lg">
-                    <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-5 md:mb-4 gap-4 md:gap-0">
-                        <h3 className="font-semibold text-slate-800 text-base md:text-base">Product Variants & Stock</h3>
-                        <button 
-                            type="button"
-                            onClick={addVariant}
-                            className="w-full md:w-auto flex items-center justify-center md:justify-start gap-2 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-3 md:px-4 md:py-2 rounded-lg transition-all btn-animate"
-                        >
-                            <FontAwesomeIcon icon={faPlus} /> Add Variant
-                        </button>
+            <div className="my-8 p-4 md:p-5 border border-slate-200 bg-slate-50 rounded-lg">
+                <div className="flex flex-col md:flex-row md:items-center md:justify-between mb-4 gap-3">
+                    <div>
+                        <h3 className="font-semibold text-slate-800">Size, Color & Stock</h3>
+                        <p className="text-sm text-slate-600 mt-1">Each option combination has independent inventory.</p>
                     </div>
-
-                    {productVariants.length === 0 ? (
-                        <p className="text-slate-600 text-sm md:text-sm">No variants added yet. Click "Add Variant" to start.</p>
-                    ) : (
-                        <div className="space-y-3 md:space-y-3">
-                            {productVariants.map((variant, index) => (
-                                <div key={index} className="flex flex-col md:flex-row md:gap-3 md:items-end bg-white p-4 md:p-3 rounded-lg border border-slate-200 gap-3">
-                                    <div className="flex-1">
-                                        <label className="text-xs md:text-xs font-medium text-slate-600 block mb-2 md:mb-1">Quantity</label>
-                                        <input 
-                                            type="text" 
-                                            placeholder="e.g., 500, 1, 2"
-                                            value={variant.quantity}
-                                            onChange={(e) => updateVariant(index, 'quantity', e.target.value)}
-                                            className="w-full p-3 md:p-2 px-3 md:px-3 outline-none border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:ring-opacity-10 text-base md:text-sm"
-                                        />
-                                    </div>
-                                    <div className="flex-1">
-                                        <label className="text-xs md:text-xs font-medium text-slate-600 block mb-2 md:mb-1">Unit</label>
-                                        <select 
-                                            value={variant.quantityUnit}
-                                            onChange={(e) => updateVariant(index, 'quantityUnit', e.target.value)}
-                                            className="w-full p-3 md:p-2 px-3 md:px-3 outline-none border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:ring-opacity-10 text-base md:text-sm"
-                                        >
-                                            <option value="">Select Unit</option>
-                                            {QUANTITY_UNITS.map((unit) => (
-                                                <option key={unit} value={unit}>{unit}</option>
-                                            ))}
-                                        </select>
-                                    </div>
-                                    <div className="flex-1">
-                                        <label className="text-xs md:text-xs font-medium text-slate-600 block mb-2 md:mb-1">Stock</label>
-                                        <input 
-                                            type="number" 
-                                            min="1"
-                                            value={variant.totalUnits}
-                                            onChange={(e) => updateVariant(index, 'totalUnits', e.target.value)}
-                                            placeholder="0"
-                                            className="w-full p-3 md:p-2 px-3 md:px-3 outline-none border border-slate-200 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:ring-opacity-10 text-base md:text-sm"
-                                        />
-                                    </div>
-                                    <button
-                                        type="button"
-                                        onClick={() => removeVariant(index)}
-                                        className="w-full md:w-auto p-3 md:p-2.5 bg-red-100 hover:bg-red-200 text-red-600 rounded-lg transition-all flex items-center justify-center md:block"
-                                    >
-                                        <FontAwesomeIcon icon={faTrash} />
-                                    </button>
-                                </div>
-                            ))}
-                        </div>
-                    )}
+                    <button type="button" onClick={addVariant}
+                        className="flex items-center justify-center gap-2 bg-slate-900 hover:bg-slate-700 text-white px-4 py-2 rounded-lg">
+                        <FontAwesomeIcon icon={faPlus} /> Add Variant
+                    </button>
                 </div>
-            )}
+                <div className="space-y-3">
+                    {productVariants.map((variant, index) => (
+                        <div key={index} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 bg-white p-3 rounded-lg border border-slate-200">
+                            {[
+                                ["size", "Size (e.g. M, 32, One Size)"],
+                                ["color", "Color"],
+                                ["material", "Material"],
+                                ["fit", "Fit"],
+                                ["style", "Style / Pattern"],
+                                ["sku", "SKU (optional)"]
+                            ].map(([field, label]) => (
+                                <input key={field} value={variant[field]} onChange={(e) => updateVariant(index, field, e.target.value)}
+                                    placeholder={label} aria-label={`Variant ${index + 1} ${label}`}
+                                    className="w-full p-2.5 border border-slate-200 rounded-lg" />
+                            ))}
+                            <input type="number" min="0" value={variant.price} onChange={(e) => updateVariant(index, "price", e.target.value)}
+                                placeholder="Variant price (optional)" aria-label={`Variant ${index + 1} price`}
+                                className="w-full p-2.5 border border-slate-200 rounded-lg" />
+                            <input type="number" min="0" value={variant.mrp} onChange={(e) => updateVariant(index, "mrp", e.target.value)}
+                                placeholder="Variant MRP (optional)" aria-label={`Variant ${index + 1} MRP`}
+                                className="w-full p-2.5 border border-slate-200 rounded-lg" />
+                            <input type="number" min="0" value={variant.totalUnits} onChange={(e) => updateVariant(index, "totalUnits", e.target.value)}
+                                placeholder="Available stock" aria-label={`Variant ${index + 1} available stock`}
+                                className="w-full p-2.5 border border-slate-200 rounded-lg" required />
+                            <button type="button" onClick={() => removeVariant(index)}
+                                className="text-red-600 hover:bg-red-50 p-2 rounded-lg sm:col-span-2 lg:col-span-1" aria-label={`Remove variant ${index + 1}`}>
+                                <FontAwesomeIcon icon={faTrash} /> Remove
+                            </button>
+                        </div>
+                    ))}
+                    {productVariants.length === 0 && <p className="text-sm text-slate-500">Add at least one size or color combination.</p>}
+                </div>
+            </div>
 
             <button disabled={loading} className="w-full md:w-auto bg-gradient-to-r from-emerald-700 to-emerald-900 text-white px-6 md:px-8 py-3 md:py-2.5 mt-8 md:mt-8 rounded-lg hover:shadow-lg active:scale-95 btn-animate transition-all duration-300 font-medium text-base md:text-base disabled:opacity-50 disabled:cursor-not-allowed">
                 {loading ? "Adding..." : "Add Product"}

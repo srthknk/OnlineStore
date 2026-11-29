@@ -1,5 +1,4 @@
 'use client'
-import { storesDummyData } from "@/assets/assets"
 import StoreInfo from "@/components/admin/StoreInfo"
 import StorePerformanceModal from "@/components/admin/StorePerformanceModal"
 import Loading from "@/components/Loading"

@@ -8,16 +8,16 @@ async function seedDefaultCategories() {
         const count = await prisma.heroCategory.count()
         if (count === 0) {
             const defaults = [
-                { title: 'Paan Corner', image: 'https://images.unsplash.com/photo-1599599810694-b5ac4dd64b73?w=200', displayOrder: 1 },
-                { title: 'Dairy/Bread/Eggs', image: 'https://images.unsplash.com/photo-1585707567949-5d1b2e4e3c4a?w=200', displayOrder: 2 },
-                { title: 'Fruits & Vegetables', image: 'https://images.unsplash.com/photo-1488459716781-6818bcad7f5d?w=200', displayOrder: 3 },
-                { title: 'Cold Drinks & Juices', image: 'https://images.unsplash.com/photo-1556821552-5d2b49ebc8d5?w=200', displayOrder: 4 },
-                { title: 'Snacks & Munchies', image: 'https://images.unsplash.com/photo-1599599810964-a8eae8cd6bfd?w=200', displayOrder: 5 },
-                { title: 'Breakfast & Instant Food', image: 'https://images.unsplash.com/photo-1541519227354-08fa5d50c44d?w=200', displayOrder: 6 },
-                { title: 'Sweet Tooth', image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=200', displayOrder: 7 },
-                { title: 'Bakery & Biscuits', image: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=200', displayOrder: 8 },
-                { title: 'Tea/Coffee/Milk Drinks', image: 'https://images.unsplash.com/photo-1495521821757-a1efb6729352?w=200', displayOrder: 9 },
-                { title: 'Atta/Rice/Dal', image: 'https://images.unsplash.com/photo-1595697911007-6b2b3b773b91?w=200', displayOrder: 10 }
+                { title: 'Sarees', image: 'https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=500', displayOrder: 1 },
+                { title: 'Kurtis & Kurtas', image: 'https://images.unsplash.com/photo-1583391733956-6c78276477e3?w=500', displayOrder: 2 },
+                { title: 'Lehengas', image: 'https://images.unsplash.com/photo-1595777457583-95e059d581b8?w=500', displayOrder: 3 },
+                { title: 'Ethnic Wear', image: 'https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?w=500', displayOrder: 4 },
+                { title: 'Dresses', image: 'https://images.unsplash.com/photo-1490481651871-ab68de25d43d?w=500', displayOrder: 5 },
+                { title: 'Shirts', image: 'https://images.unsplash.com/photo-1598033129183-c4f50c736f10?w=500', displayOrder: 6 },
+                { title: 'Jeans & Trousers', image: 'https://images.unsplash.com/photo-1542272604-787c3835535d?w=500', displayOrder: 7 },
+                { title: "Kids' Clothing", image: 'https://images.unsplash.com/photo-1519238263530-99bdd11df2ea?w=500', displayOrder: 8 },
+                { title: 'Footwear', image: 'https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=500', displayOrder: 9 },
+                { title: 'Accessories', image: 'https://images.unsplash.com/photo-1529139574466-a303027c1d8b?w=500', displayOrder: 10 }
             ]
 
             for (const cat of defaults) {
@@ -83,7 +83,7 @@ export async function POST(request) {
             data: {
                 title: title.trim(),
                 image: image || '',
-                redirectUrl: redirectUrl || `/shop?category=${title.trim()}`,
+                redirectUrl: redirectUrl || `/shop?category=${encodeURIComponent(title.trim())}`,
                 displayOrder: (maxOrder._max.displayOrder || 0) + 1
             }
         })

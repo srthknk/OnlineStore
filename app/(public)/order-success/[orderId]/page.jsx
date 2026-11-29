@@ -138,7 +138,7 @@ export default function OrderSuccessPage() {
                                     <div>
                                         <p className="font-medium text-slate-800">{item.product?.name || 'Product'}</p>
                                         <p className="text-sm text-slate-600">Qty: {item.quantity}</p>
-                                        {item.selectedSize && <p className="text-sm text-slate-600">Size: {item.selectedSize}</p>}
+                                        {item.variantLabel && <p className="text-sm text-slate-600">{item.variantLabel}</p>}
                                     </div>
                                     <p className="font-semibold text-slate-800">₹{Math.round(item.price * item.quantity)}</p>
                                 </div>

@@ -8,27 +8,15 @@ export default function InventoryDashboard({ products }) {
         let totalUnits = 0
         let outOfStockCount = 0
         let lowStockCount = 0
-        let clothingCount = 0
 
         products.forEach(product => {
-            if (product.isClothing) {
-                clothingCount++
-                const available = product.productSizes?.reduce((sum, size) => sum + size.availableUnits, 0) || 0
-                totalUnits += available
+            const available = product.productVariants?.reduce((sum, variant) => sum + variant.availableUnits, 0) || 0
+            totalUnits += available
 
-                if (available === 0) {
-                    outOfStockCount++
-                } else if (available <= 10) {
-                    lowStockCount++
-                }
-            } else {
-                totalUnits += product.totalUnits
-
-                if (product.totalUnits === 0) {
-                    outOfStockCount++
-                } else if (product.totalUnits <= 10) {
-                    lowStockCount++
-                }
+            if (available === 0) {
+                outOfStockCount++
+            } else if (available <= 10 || product.productVariants?.some((variant) => variant.availableUnits <= 2)) {
+                lowStockCount++
             }
         })
 
@@ -36,7 +24,6 @@ export default function InventoryDashboard({ products }) {
             totalUnits,
             outOfStockCount,
             lowStockCount,
-            clothingCount,
             totalProducts: products.length,
             healthScore: products.length === 0 ? 0 : Math.round(((products.length - outOfStockCount) / products.length) * 100)
         }
@@ -124,22 +111,7 @@ export default function InventoryDashboard({ products }) {
                 </div>
             </div>
 
-            {/* Clothing Stats */}
-            {inventory.clothingCount > 0 && (
-                <div className="mt-6 pt-6 border-t border-slate-300">
-                    <h4 className="font-semibold text-slate-800 mb-3">Clothing Products</h4>
-                    <div className="grid grid-cols-2 gap-4">
-                        <div className="bg-white rounded-lg p-4 border border-slate-200">
-                            <p className="text-sm text-slate-600 mb-1">Clothing Items</p>
-                            <p className="text-2xl font-bold text-indigo-600">{inventory.clothingCount}</p>
-                        </div>
-                        <div className="bg-white rounded-lg p-4 border border-slate-200">
-                            <p className="text-sm text-slate-600 mb-1">All Products</p>
-                            <p className="text-2xl font-bold text-slate-800">{inventory.totalProducts}</p>
-                        </div>
-                    </div>
-                </div>
-            )}
+            <p className="mt-5 text-sm text-slate-600">Apparel listings: <span className="font-semibold text-slate-800">{inventory.totalProducts}</span></p>
 
             {/* Recommendations */}
             {(inventory.outOfStockCount > 0 || inventory.lowStockCount > 0) && (

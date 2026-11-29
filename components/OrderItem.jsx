@@ -36,8 +36,8 @@ const OrderItem = ({ order, onOrderCancelled }) => {
                                 </div>
                                 <div className="flex flex-col justify-center text-sm">
                                     <p className="font-medium text-slate-600 text-base">{item.product.name}</p>
-                                    {item.selectedSize && (
-                                        <p className="text-xs text-blue-600 font-medium">Size: {item.selectedSize}</p>
+                                    {item.variantLabel && (
+                                        <p className="text-xs text-blue-600 font-medium">{item.variantLabel}</p>
                                     )}
                                     <p>{currency}{item.price} Qty : {item.quantity} </p>
                                     <p className="mb-1">{new Date(order.createdAt).toDateString()}</p>

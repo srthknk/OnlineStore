@@ -2,6 +2,8 @@ import { createRazorpayOrder, verifyPaymentSignature } from '@/configs/razorpay'
 import prisma from '@/lib/prisma'
 import { NextResponse } from 'next/server'
 import { getAuth } from '@clerk/nextjs/server'
+import { formatVariantLabel, getVariantPrice } from '@/lib/apparel'
+import { deductOrderInventory } from '@/lib/order-inventory'
 
 // POST: Create Razorpay order
 export async function POST(request) {
@@ -11,10 +13,52 @@ export async function POST(request) {
             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
         }
 
-        const { total, cartItems, addressId, storeId, coupon } = await request.json()
+        const { cartItems, addressId, storeId, coupon, deliveryCharges = 0 } = await request.json()
 
-        if (!total || !addressId || !storeId) {
+        if (!Array.isArray(cartItems) || cartItems.length === 0 || !addressId || !storeId) {
             return NextResponse.json({ error: 'Missing required fields' }, { status: 400 })
+        }
+
+        const orderItems = []
+        for (const item of cartItems) {
+            const productId = item.productId || item.id
+            const product = await prisma.product.findUnique({
+                where: { id: productId },
+                include: { productVariants: { where: { isActive: true } } }
+            })
+            const variant = product?.productVariants.find((candidate) => candidate.id === item.selectedVariant)
+            const quantity = Number(item.quantity)
+
+            if (!product || product.isArchived || product.storeId !== storeId || !variant) {
+                return NextResponse.json({ error: 'A product option in your cart is no longer available' }, { status: 409 })
+            }
+            if (!Number.isInteger(quantity) || quantity < 1 || variant.availableUnits < quantity) {
+                return NextResponse.json({ error: 'The selected size or color is out of stock' }, { status: 409 })
+            }
+
+            orderItems.push({
+                productId: product.id,
+                quantity,
+                price: getVariantPrice(product, variant),
+                selectedVariant: variant.id,
+                variantLabel: formatVariantLabel(variant) || 'One Size',
+                variantAttributes: {
+                    size: variant.size,
+                    color: variant.color,
+                    material: variant.material,
+                    fit: variant.fit,
+                    style: variant.style,
+                    ...variant.attributes
+                }
+            })
+        }
+
+        const subtotal = orderItems.reduce((sum, item) => sum + item.price * item.quantity, 0)
+        const discount = Math.min(100, Math.max(0, Number(coupon?.discount) || 0))
+        const charges = Math.max(0, Number(deliveryCharges) || 0)
+        const total = Math.round((subtotal * (1 - discount / 100) + charges) * 100) / 100
+        if (total <= 0) {
+            return NextResponse.json({ error: 'Order total must be greater than zero' }, { status: 400 })
         }
 
         // Create Razorpay order
@@ -36,14 +80,8 @@ export async function POST(request) {
                 razorpayOrderId: razorpayOrder.id,
                 isCouponUsed: !!coupon,
                 coupon: coupon || {},
-                orderItems: {
-                    create: cartItems.map(item => ({
-                        productId: item.productId,
-                        quantity: item.quantity,
-                        price: item.price,
-                        selectedVariant: item.selectedVariant || null
-                    }))
-                }
+                deliveryCharges: charges,
+                orderItems: { create: orderItems }
             },
             include: {
                 orderItems: true
@@ -98,36 +136,36 @@ export async function PUT(request) {
         }
 
         // Update order with payment details
-        const updatedOrder = await prisma.order.updateMany({
-            where: {
-                razorpayOrderId,
-                userId
-            },
-            data: {
-                isPaid: true,
-                paymentStatus: 'SUCCESS',
-                razorpayPaymentId,
-                razorpaySignature,
-                paymentMethod: paymentMethod || 'RAZORPAY_UPI'
-            }
-        })
-
-        if (updatedOrder.count === 0) {
+        const orderBeforeUpdate = await prisma.order.findFirst({
+            where: { razorpayOrderId, userId }
+        });
+        if (!orderBeforeUpdate) {
             return NextResponse.json({ error: 'Order not found' }, { status: 404 })
         }
 
-        // Fetch the updated order
-        const order = await prisma.order.findFirst({
-            where: {
-                razorpayOrderId,
-                userId
-            },
-            include: {
-                orderItems: true,
-                user: true,
-                store: true,
-                address: true
-            }
+        const normalizedMethod = String(paymentMethod || 'RAZORPAY_UPI')
+            .toUpperCase()
+            .replace(/-/g, '_');
+        if (!['RAZORPAY_UPI', 'RAZORPAY_CARD', 'RAZORPAY_WALLET'].includes(normalizedMethod)) {
+            return NextResponse.json({ error: 'Invalid payment method' }, { status: 400 });
+        }
+
+        const order = await prisma.$transaction(async (transaction) => {
+            await transaction.order.update({
+                where: { id: orderBeforeUpdate.id },
+                data: {
+                    isPaid: true,
+                    paymentStatus: 'SUCCESS',
+                    razorpayPaymentId,
+                    razorpaySignature,
+                    paymentMethod: normalizedMethod
+                }
+            });
+            await deductOrderInventory(transaction, orderBeforeUpdate.id);
+            return transaction.order.findUnique({
+                where: { id: orderBeforeUpdate.id },
+                include: { orderItems: true, user: true, store: true, address: true }
+            });
         })
 
         return NextResponse.json({
@@ -137,6 +175,9 @@ export async function PUT(request) {
         })
     } catch (error) {
         console.error('Payment verification error:', error)
-        return NextResponse.json({ error: 'Payment verification failed' }, { status: 500 })
+        return NextResponse.json(
+            { error: error.message || 'Payment verification failed' },
+            { status: error.status || 500 }
+        )
     }
 }

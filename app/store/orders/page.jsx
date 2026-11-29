@@ -1,7 +1,6 @@
 'use client'
 import { useEffect, useState } from "react"
 import Loading from "@/components/Loading"
-import { orderDummyData } from "@/assets/assets"
 import { useAuth } from "@clerk/nextjs"
 import axios from "axios"
 import toast from "react-hot-toast"
@@ -372,8 +371,8 @@ export default function StoreOrders() {
                                         />
                                         <div className="flex-1 min-w-0">
                                             <p className="font-medium text-slate-800 truncate text-sm">{item.product?.name}</p>
-                                            {item.selectedVariant && (
-                                                <p className="text-xs text-emerald-600 font-medium">Variant: {item.selectedVariant}</p>
+                                            {item.variantLabel && (
+                                                <p className="text-xs text-emerald-600 font-medium">{item.variantLabel}</p>
                                             )}
                                             <p className="text-xs text-slate-600 mt-1">Qty: <span className="font-semibold">{item.quantity}</span></p>
                                             <p className="text-sm font-semibold text-slate-800">₹{item.price?.toLocaleString()}</p>

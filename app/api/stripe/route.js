@@ -1,6 +1,7 @@
 import prisma from "@/lib/prisma"
 import { NextResponse } from "next/server"
 import Stripe from "stripe"
+import { deductOrderInventory } from "@/lib/order-inventory"
 
 // Lazy load stripe to avoid build errors when STRIPE_SECRET_KEY is not set
 const getStripe = () => {
@@ -23,7 +24,11 @@ export async function POST(request){
                 payment_intent: paymentIntentId
             })
 
-            const {orderIds, userId, appId} = session.data[0].metadata
+            const checkoutSession = session.data[0]
+            if (!checkoutSession?.metadata) {
+                throw new Error("Checkout session metadata was not found")
+            }
+            const {orderIds, userId, appId} = checkoutSession.metadata
             
             if(appId !== process.env.NEXT_PUBLIC_APP_ID || appId !== 'gocart'){
                 return NextResponse.json({received: true, message: 'Invalid app id'})
@@ -33,12 +38,15 @@ export async function POST(request){
 
             if(isPaid){
                 // mark order as paid
-                await Promise.all(orderIdsArray.map(async (orderId) => {
-                    await prisma.order.update({
-                        where: {id: orderId},
-                        data: {isPaid: true}
-                    })
-                }))
+                await prisma.$transaction(async (transaction) => {
+                    for (const orderId of orderIdsArray) {
+                        await transaction.order.update({
+                            where: {id: orderId},
+                            data: {isPaid: true, paymentStatus: "SUCCESS"}
+                        })
+                        await deductOrderInventory(transaction, orderId)
+                    }
+                })
                 // delete cart from user
                 await prisma.user.update({
                     where: {id: userId},
@@ -76,8 +84,4 @@ export async function POST(request){
         console.error(error)
         return NextResponse.json({ error: error.message }, { status: 400 })
     }
-}
-
-export const config = {
-    api: {bodyparser: false }
 }

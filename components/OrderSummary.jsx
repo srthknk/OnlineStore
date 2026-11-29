@@ -170,8 +170,8 @@ const OrderSummary = ({ totalPrice, items }) => {
                                 className='accent-indigo-600'
                             />
                             <div>
-                                <p className='font-medium text-slate-900'>UPI / Online</p>
-                                <p className='text-xs text-slate-500'>Secure online payment</p>
+                                <p className='font-medium text-slate-900'>Card / Online Payment</p>
+                                <p className='text-xs text-slate-500'>Secure payment via Stripe</p>
                             </div>
                         </label>
                     </div>

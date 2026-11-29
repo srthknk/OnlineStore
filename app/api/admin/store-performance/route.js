@@ -70,7 +70,7 @@ export async function GET(request) {
         const products = await prisma.product.findMany({
             where: { storeId },
             include: {
-                productVariants: true
+                productVariants: { where: { isActive: true } }
             }
         });
 
@@ -79,25 +79,14 @@ export async function GET(request) {
         let lowStock = 0; // Less than 10 units
 
         products.forEach(product => {
-            if (product.productVariants && product.productVariants.length > 0) {
-                // For variant products, sum up available units
-                product.productVariants.forEach(variant => {
-                    totalStock += variant.availableUnits || 0;
-                    if (variant.availableUnits === 0) {
-                        outOfStock += 1;
-                    } else if (variant.availableUnits < 10) {
-                        lowStock += 1;
-                    }
-                });
-            } else {
-                // For regular products
-                totalStock += product.totalUnits || 0;
-                if ((product.totalUnits || 0) === 0) {
+            product.productVariants.forEach(variant => {
+                totalStock += variant.availableUnits || 0;
+                if (variant.availableUnits === 0) {
                     outOfStock += 1;
-                } else if ((product.totalUnits || 0) < 10) {
+                } else if (variant.availableUnits < 10) {
                     lowStock += 1;
                 }
-            }
+            });
         });
 
         // Get top performing products

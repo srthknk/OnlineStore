@@ -8,23 +8,10 @@ export async function GET(request) {
     try {
         console.log('[Products API] 🔍 Fetching products...')
 
-        // Check if prisma is connected
-        if (!prisma) {
-            console.error('[Products API] ❌ Prisma client not initialized')
-            return NextResponse.json({
-                products: [],
-                message: 'Database connection failed'
-            }, { status: 200 })
-        }
-
         let products = await prisma.product.findMany({
             where: {
                 inStock: true,
-                // Exclude expired products
-                OR: [
-                    { expiryDate: null },  // No expiry date set
-                    { expiryDate: { gt: new Date() } }  // Expiry date is in the future
-                ]
+                isArchived: false
             },
             include: {
                 rating: {
@@ -34,7 +21,7 @@ export async function GET(request) {
                     }
                 },
                 store: true,
-                productVariants: true
+                productVariants: { where: { isActive: true } }
             },
             orderBy: { createdAt: 'desc' }
         })
@@ -54,12 +41,9 @@ export async function GET(request) {
         console.error('[Products API] Error message:', error.message)
         console.error('[Products API] Full error:', JSON.stringify(error, null, 2))
 
-        // Return empty array instead of 500 error
-        const response = NextResponse.json({
-            products: [],
-            message: 'Could not fetch products, returning empty list'
-        }, { status: 200 })
-        response.headers.set('Cache-Control', 'public, s-maxage=10');
-        return response
+        return NextResponse.json(
+            { error: 'Could not fetch products' },
+            { status: 500 }
+        )
     }
 }

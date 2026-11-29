@@ -12,27 +12,27 @@ export default function AdminPersonalize() {
     const { getToken } = useAuth()
     const [activeTab, setActiveTab] = useState('store')
     const [settings, setSettings] = useState({
-        storeName: "My Store",
+        storeName: "gocart",
         bannerImage1: "",
         bannerLink1: "/shop",
-        featureCardTitle1: "Pharmacy at your doorstep!",
-        featureCardDesc1: "Cough syrups, pain relief sprays & more",
-        featureCardButton1: "Order Now",
-        featureCardLink1: "/shop?category=pharmacy",
+        featureCardTitle1: "Timeless Indian Ethnic Wear",
+        featureCardDesc1: "Sarees, kurtas, suits and festive styles",
+        featureCardButton1: "Shop Now",
+        featureCardLink1: "/shop?category=Ethnic%20Wear",
         featureCardImage1: "",
-        featureCardTitle2: "Pet care supplies at your door",
-        featureCardDesc2: "Food, treats, toys & more",
-        featureCardButton2: "Order Now",
-        featureCardLink2: "/shop?category=petcare",
+        featureCardTitle2: "New Season, New Style",
+        featureCardDesc2: "Discover dresses, tops and everyday favorites",
+        featureCardButton2: "Explore",
+        featureCardLink2: "/shop?category=Dresses",
         featureCardImage2: "",
-        featureCardTitle3: "No time for a diaper run?",
-        featureCardDesc3: "Get baby care essentials",
-        featureCardButton3: "Order Now",
-        featureCardLink3: "/shop?category=baby",
+        featureCardTitle3: "Style for Every Generation",
+        featureCardDesc3: "Comfortable everyday and occasion wear for kids",
+        featureCardButton3: "Shop Kids",
+        featureCardLink3: "/shop?category=Kids%27%20Clothing",
         featureCardImage3: "",
         email: "contact@example.com",
-        phone: "+1-212-456-7890",
-        address: "794 Francisco, 94102",
+        phone: "",
+        address: "India",
         facebookUrl: "https://www.facebook.com",
         instagramUrl: "https://www.instagram.com",
         twitterUrl: "https://twitter.com",
@@ -222,7 +222,7 @@ export default function AdminPersonalize() {
                                 value={settings.phone}
                                 onChange={(e) => setSettings(prev => ({ ...prev, phone: e.target.value }))}
                                 className="w-full px-4 py-3 md:py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500 text-base md:text-sm font-medium"
-                                placeholder="+1-212-456-7890"
+                                placeholder="+91"
                             />
                         </div>
                         <div>

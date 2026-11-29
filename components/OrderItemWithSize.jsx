@@ -1,12 +1,11 @@
 'use client'
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
-import { faPencil } from '@fortawesome/free-solid-svg-icons'
 
-export default function OrderItemWithVariant({ item, index }) {
+export default function OrderItemWithVariant({ item }) {
     const currency = process.env.NEXT_PUBLIC_CURRENCY_SYMBOL || '₹'
 
     return (
-        <div className="flex gap-3 border border-emerald-100 rounded-lg p-3 bg-emerald-50 hover:bg-emerald-100 transition-colors">
+        <div className="flex gap-3 border border-slate-200 rounded-lg p-3 bg-white hover:bg-slate-50 transition-colors">
             <img
                 src={item.product?.images?.[0]}
                 alt={item.product?.name}
@@ -19,7 +18,7 @@ export default function OrderItemWithVariant({ item, index }) {
                 {item.selectedVariant && (
                     <div className="flex items-center gap-2 mt-2">
                         <span className="inline-block px-2.5 py-1 bg-emerald-200 text-emerald-800 rounded text-xs font-semibold">
-                            Variant: {item.selectedVariant}
+                            {item.variantLabel || 'Selected option'}
                         </span>
                     </div>
                 )}

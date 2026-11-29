@@ -1,5 +1,6 @@
 import prisma from '@/lib/prisma'
 import { auth } from '@clerk/nextjs/server'
+import { restoreOrderInventory } from '@/lib/order-inventory'
 
 export async function POST(req) {
     try {
@@ -51,22 +52,28 @@ export async function POST(req) {
         }
 
         // Cancel the order
-        const updatedOrder = await prisma.order.update({
-            where: { id: orderId },
-            data: {
-                status: 'CANCELLED',
-                isCancelled: true,
-                cancellationReason: reason,
-                cancellationDescription: description,
-                cancelledBy: cancelledBy,
-                cancelledAt: new Date()
-            },
-            include: {
-                user: true,
-                store: true,
-                orderItems: { include: { product: true } },
-                address: true
-            }
+        const updatedOrder = await prisma.$transaction(async (transaction) => {
+            await transaction.order.update({
+                where: { id: orderId },
+                data: {
+                    status: 'CANCELLED',
+                    isCancelled: true,
+                    cancellationReason: reason,
+                    cancellationDescription: description,
+                    cancelledBy: cancelledBy,
+                    cancelledAt: new Date()
+                }
+            })
+            await restoreOrderInventory(transaction, orderId)
+            return transaction.order.findUnique({
+                where: { id: orderId },
+                include: {
+                    user: true,
+                    store: true,
+                    orderItems: { include: { product: true } },
+                    address: true
+                }
+            })
         })
 
         return Response.json(

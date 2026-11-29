@@ -149,7 +149,7 @@ export default function AdminHeroProducts() {
                             </label>
                             <input
                                 type='text'
-                                placeholder='e.g., Paan Corner, Dairy & Eggs'
+                                placeholder='e.g., Sarees, Kurtis & Kurtas, Ethnic Wear'
                                 value={formData.title}
                                 onChange={(e) => setFormData({ ...formData, title: e.target.value })}
                                 className='w-full px-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500'

@@ -15,12 +15,9 @@ const RETURN_REASONS = [
 export default function ReturnRequestModal({ isOpen, onClose, orderItem, onSuccess }) {
     const [reason, setReason] = useState('')
     const [description, setDescription] = useState('')
-    const [selectedSize, setSelectedSize] = useState('')
     const [replacementSize, setReplacementSize] = useState('')
     const [returnType, setReturnType] = useState('return')
     const [loading, setLoading] = useState(false)
-
-    const CLOTHING_SIZES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXXL']
 
     const handleSubmit = async (e) => {
         e.preventDefault()
@@ -57,8 +54,7 @@ export default function ReturnRequestModal({ isOpen, onClose, orderItem, onSucce
 
                 <form onSubmit={handleSubmit} className="space-y-4">
                     {/* Return Type Selection */}
-                    {orderItem?.product?.isClothing && (
-                        <div className="space-y-2">
+                    <div className="space-y-2">
                             <label className="text-sm font-medium text-slate-700">Return Type</label>
                             <div className="grid grid-cols-2 gap-2">
                                 <button
@@ -84,14 +80,13 @@ export default function ReturnRequestModal({ isOpen, onClose, orderItem, onSucce
                                     <p className="font-medium text-sm">Exchange</p>
                                 </button>
                             </div>
-                        </div>
-                    )}
+                    </div>
 
                     {/* Current Size Display */}
-                    {orderItem?.selectedSize && (
+                    {orderItem?.variantAttributes?.size && (
                         <div className="p-3 bg-slate-50 rounded-lg border border-slate-200">
                             <p className="text-xs text-slate-600 mb-1">Current Size</p>
-                            <p className="font-semibold text-slate-800">Size {orderItem.selectedSize}</p>
+                            <p className="font-semibold text-slate-800">{orderItem.variantAttributes.size}</p>
                         </div>
                     )}
 
@@ -124,19 +119,16 @@ export default function ReturnRequestModal({ isOpen, onClose, orderItem, onSucce
                     </div>
 
                     {/* Replacement Size for Exchange */}
-                    {returnType === 'exchange' && orderItem?.product?.isClothing && (
+                    {returnType === 'exchange' && (
                         <div className="space-y-2">
-                            <label className="text-sm font-medium text-slate-700">Replacement Size</label>
-                            <select
+                            <label className="text-sm font-medium text-slate-700">Replacement size, color, or option</label>
+                            <input
+                                type="text"
                                 value={replacementSize}
                                 onChange={(e) => setReplacementSize(e.target.value)}
+                                placeholder="For example: Size M, Navy Blue"
                                 className="w-full p-2 border border-slate-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:ring-opacity-10 outline-none"
-                            >
-                                <option value="">Select size</option>
-                                {CLOTHING_SIZES.map((size) => (
-                                    <option key={size} value={size}>Size {size}</option>
-                                ))}
-                            </select>
+                            />
                         </div>
                     )}
 

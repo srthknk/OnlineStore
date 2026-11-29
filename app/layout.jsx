@@ -17,8 +17,8 @@ export async function generateMetadata() {
             where: { id: "default" }
         })
         
-        const title = settings?.storeName || "Welcome to Our Store"
-        const description = settings?.description || "Shop the best products"
+        const title = settings?.storeName || "gocart"
+        const description = settings?.description || "Shop Indian fashion, clothing, footwear, and accessories online."
         
         return {
             title: title,
@@ -26,8 +26,8 @@ export async function generateMetadata() {
         }
     } catch (error) {
         return {
-            title: "Welcome to Our Store",
-            description: "Shop the best products",
+            title: "gocart",
+            description: "Shop Indian fashion, clothing, footwear, and accessories online.",
         }
     }
 }

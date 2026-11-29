@@ -11,8 +11,8 @@ export default function Contact() {
     const [storeName, setStoreName] = useState('gocart')
     const [settings, setSettings] = useState({
         email: "contact@example.com",
-        phone: "+1-212-456-7890",
-        address: "794 Francisco, 94102",
+        phone: "",
+        address: "India",
         facebookUrl: "https://www.facebook.com",
         instagramUrl: "https://www.instagram.com",
         twitterUrl: "https://twitter.com",
@@ -36,8 +36,8 @@ export default function Contact() {
                 }
                 setSettings({
                     email: res.data?.email || "contact@example.com",
-                    phone: res.data?.phone || "+1-212-456-7890",
-                    address: res.data?.address || "794 Francisco, 94102",
+                    phone: res.data?.phone || "",
+                    address: res.data?.address || "India",
                     facebookUrl: res.data?.facebookUrl || "https://www.facebook.com",
                     instagramUrl: res.data?.instagramUrl || "https://www.instagram.com",
                     twitterUrl: res.data?.twitterUrl || "https://twitter.com",

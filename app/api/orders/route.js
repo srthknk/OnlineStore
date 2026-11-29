@@ -4,6 +4,8 @@ import { PaymentMethod } from "@prisma/client";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { sendSMS, formatOrderNotificationMessage } from "@/lib/twilio";
+import { formatVariantLabel, getVariantPrice } from "@/lib/apparel";
+import { deductOrderInventory } from "@/lib/order-inventory";
 
 
 export async function POST(request){
@@ -27,6 +29,9 @@ export async function POST(request){
         if(!addressId || !paymentMethod || !items || !Array.isArray(items) || items.length === 0){
            console.log('[Orders API] ❌ Missing order details');
            return NextResponse.json({ error: "missing order details." }, { status: 401 }); 
+        }
+        if (!Object.values(PaymentMethod).includes(paymentMethod)) {
+            return NextResponse.json({ error: "Invalid payment method" }, { status: 400 });
         }
 
         let coupon = null;
@@ -61,12 +66,41 @@ export async function POST(request){
          const ordersByStore = new Map()
 
          for(const item of items){
-            const product = await prisma.product.findUnique({where: {id: item.id}})
+            const productId = item.id || item.productId
+            const product = await prisma.product.findUnique({
+                where: { id: productId },
+                include: { productVariants: { where: { isActive: true } } }
+            })
+            if (!product || product.isArchived) {
+                return NextResponse.json({ error: "A product in your cart is no longer available" }, { status: 409 })
+            }
+            const quantity = Number(item.quantity)
+            const variant = product.productVariants.find((candidate) => candidate.id === item.selectedVariant)
+            if (!Number.isInteger(quantity) || quantity < 1 || !variant) {
+                return NextResponse.json({ error: "Select a valid product size or color" }, { status: 400 })
+            }
+            if (variant.availableUnits < quantity) {
+                return NextResponse.json({ error: `${formatVariantLabel(variant) || "Selected option"} is out of stock` }, { status: 409 })
+            }
             const storeId = product.storeId
             if(!ordersByStore.has(storeId)){
                 ordersByStore.set(storeId, [])
             }
-            ordersByStore.get(storeId).push({...item, price: product.price})
+            ordersByStore.get(storeId).push({
+                id: product.id,
+                quantity,
+                selectedVariant: variant.id,
+                variantLabel: formatVariantLabel(variant) || "One Size",
+                variantAttributes: {
+                    size: variant.size,
+                    color: variant.color,
+                    material: variant.material,
+                    fit: variant.fit,
+                    style: variant.style,
+                    ...variant.attributes
+                },
+                price: getVariantPrice(product, variant)
+            })
          }
 
          let orderIds = [];
@@ -84,30 +118,36 @@ export async function POST(request){
             const finalTotal = total + (deliveryCharges || 0);
             fullAmount += parseFloat(finalTotal.toFixed(2))
 
-            const order = await prisma.order.create({
-                data: {
-                    userId,
-                     storeId,
-                     addressId,
-                     total: parseFloat(finalTotal.toFixed(2)),
-                     deliveryCharges: deliveryCharges || 0,
-                     paymentMethod,
-                     isCouponUsed: coupon ? true : false,
-                     coupon: coupon ? {code: coupon.code, discount: coupon.discount} : {},
-                      orderItems: {
-                        create: sellerItems.map(item => ({
-                            productId: item.id,
-                            quantity: item.quantity,
-                            price: item.price,
-                            selectedVariant: item.selectedVariant || null
-                        }))
-                      }
-                },
-                include: {
-                    orderItems: true,
-                    user: true,
-                    store: true
+            const order = await prisma.$transaction(async (transaction) => {
+                const createdOrder = await transaction.order.create({
+                    data: {
+                        userId,
+                        storeId,
+                        addressId,
+                        total: parseFloat(finalTotal.toFixed(2)),
+                        deliveryCharges: deliveryCharges || 0,
+                        paymentMethod,
+                        isCouponUsed: coupon ? true : false,
+                        coupon: coupon ? {code: coupon.code, discount: coupon.discount} : {},
+                        orderItems: {
+                            create: sellerItems.map(item => ({
+                                productId: item.id,
+                                quantity: item.quantity,
+                                price: item.price,
+                                selectedVariant: item.selectedVariant,
+                                variantLabel: item.variantLabel,
+                                variantAttributes: item.variantAttributes
+                            }))
+                        }
+                    }
+                });
+                if (paymentMethod === PaymentMethod.COD) {
+                    await deductOrderInventory(transaction, createdOrder.id);
                 }
+                return transaction.order.findUnique({
+                    where: { id: createdOrder.id },
+                    include: { orderItems: true, user: true, store: true }
+                });
             })
             orderIds.push(order.id)
 
@@ -145,7 +185,7 @@ export async function POST(request){
                 payment_method_types: ['card'],
                 line_items: [{
                     price_data:{
-                        currency: 'usd',
+                        currency: 'inr',
                         product_data:{
                             name: 'Order'
                         },

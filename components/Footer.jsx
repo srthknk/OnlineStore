@@ -9,8 +9,8 @@ const Footer = () => {
     const [storeName, setStoreName] = useState('Your Store')
     const [settings, setSettings] = useState({
         email: "contact@example.com",
-        phone: "+1-212-456-7890",
-        address: "794 Francisco, 94102",
+        phone: "",
+        address: "India",
         facebookUrl: "https://www.facebook.com",
         instagramUrl: "https://www.instagram.com",
         twitterUrl: "https://twitter.com",
@@ -26,8 +26,8 @@ const Footer = () => {
                 }
                 setSettings({
                     email: res.data?.email || "contact@example.com",
-                    phone: res.data?.phone || "+1-212-456-7890",
-                    address: res.data?.address || "794 Francisco, 94102",
+                    phone: res.data?.phone || "",
+                    address: res.data?.address || "India",
                     facebookUrl: res.data?.facebookUrl || "https://www.facebook.com",
                     instagramUrl: res.data?.instagramUrl || "https://www.instagram.com",
                     twitterUrl: res.data?.twitterUrl || "https://twitter.com",
@@ -58,10 +58,10 @@ const Footer = () => {
         {
             title: "CATEGORIES",
             links: [
-                { text: "Fresh Produce", path: '/shop?category=produce', icon: null },
-                { text: "Dairy & Eggs", path: '/shop?category=dairy', icon: null },
-                { text: "Pantry Staples", path: '/shop?category=pantry', icon: null },
-                { text: "Frozen Foods", path: '/shop?category=frozen', icon: null },
+                { text: "Sarees", path: '/shop?category=Sarees', icon: null },
+                { text: "Kurtis & Kurtas", path: '/shop?category=Kurtis%20%26%20Kurtas', icon: null },
+                { text: "Men's Wear", path: '/shop?category=Shirts', icon: null },
+                { text: "Kids' Clothing", path: '/shop?category=Kids%27%20Clothing', icon: null },
             ]
         },
         {
@@ -101,7 +101,7 @@ const Footer = () => {
                         <Link href="/" className="text-3xl sm:text-4xl font-semibold text-slate-700 inline-block">
                             {storeName}<span className="text-emerald-600 text-4xl sm:text-5xl leading-0">.</span>
                         </Link>
-                        <p className="max-w-[410px] mt-4 sm:mt-6 text-sm sm:text-base leading-relaxed">Welcome to {storeName}, your premium destination for fresh, organic groceries and quality food products. From fresh produce and organic dairy to pantry essentials and specialty items, we bring you the finest in groceries — all in one place.</p>
+                        <p className="max-w-[410px] mt-4 sm:mt-6 text-sm sm:text-base leading-relaxed">Welcome to {storeName}, your destination for Indian fashion and everyday style. Discover clothing, footwear and accessories for every age, occasion and season.</p>
                         <div className="flex items-center gap-3 mt-4 sm:mt-5">
                             {socialIcons.map((item, i) => (
                                 <Link href={item.link} key={i} target="_blank" className="flex items-center justify-center w-10 h-10 bg-slate-100 hover:bg-emerald-600 hover:text-white transition rounded-full">

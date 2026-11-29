@@ -2,6 +2,7 @@
 import { useState } from "react"
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome'
 import { faExclamationCircle, faBox } from '@fortawesome/free-solid-svg-icons'
+import { formatVariantLabel } from "@/lib/apparel"
 
 export default function SizeSelector({ product, onSizeSelect, selectedSize }) {
     const [selectedVariant, setSelectedVariant] = useState(selectedSize || '')
@@ -11,30 +12,20 @@ export default function SizeSelector({ product, onSizeSelect, selectedSize }) {
         onSizeSelect(variantId)
     }
 
-    // Support both old productSizes and new productVariants for backwards compatibility
-    const variants = product.productVariants || product.productSizes || []
-    
-    if (!product.isClothing && variants.length === 0) {
+    const variants = product.productVariants || []
+
+    if (variants.length === 0) {
         return null
     }
 
     const outOfStock = product.totalUnits === 0
-
-    const getVariantLabel = (variant) => {
-        // For grocery: show quantity and unit (e.g., "500g", "1kg")
-        if (variant.quantity && variant.quantityUnit) {
-            return `${variant.quantity}${variant.quantityUnit.toLowerCase().replace('piece', '').replace('dozen', 'x').replace('packet', 'pack')}`
-        }
-        // Fallback for clothing sizes
-        return variant.size ? `Size ${variant.size}` : variant.id
-    }
 
     return (
         <div className="my-6 p-4 border border-emerald-200 bg-gradient-to-br from-emerald-50 to-teal-50 rounded-xl">
             <div className="flex items-center justify-between mb-4">
                 <div className="flex items-center gap-2">
                     <FontAwesomeIcon icon={faBox} className="text-lg text-emerald-700" />
-                    <h3 className="font-semibold text-slate-800">Select Variant</h3>
+                    <h3 className="font-semibold text-slate-800">Select Size and Color</h3>
                 </div>
                 {outOfStock && (
                     <div className="flex items-center gap-1 px-3 py-1 bg-red-100 rounded-full">
@@ -71,7 +62,7 @@ export default function SizeSelector({ product, onSizeSelect, selectedSize }) {
                                 <span className={`font-bold text-sm block ${
                                     isSelected ? 'text-emerald-900' : isAvailable ? 'text-slate-700' : 'text-slate-400'
                                 }`}>
-                                    {getVariantLabel(variant)}
+                                    {formatVariantLabel(variant) || 'One Size'}
                                 </span>
                                 <span className={`text-xs font-semibold px-2 py-1 rounded-full block mt-1 ${
                                     !isAvailable
@@ -89,7 +80,7 @@ export default function SizeSelector({ product, onSizeSelect, selectedSize }) {
             )}
 
             {!outOfStock && !selectedVariant && variants.length > 0 && (
-                <p className="text-xs text-amber-600 mt-3 font-medium">⚠️ Please select a variant to add to cart</p>
+                <p className="text-xs text-amber-600 mt-3 font-medium">Please select a size or color to add to cart</p>
             )}
         </div>
     )
